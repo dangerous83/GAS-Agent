@@ -1,5 +1,5 @@
-/* GAS Agent — Pro workspace: job models (roles), role tools and the Overview home.
-   Loaded before app.js; app.js calls GASPro.init(api) with its shared helpers. */
+/* CodeFarm — Pro workspace: job models (roles), role tools and the Overview home.
+   Loaded before app.js; app.js calls CodeFarmPro.init(api) with its shared helpers. */
 (() => {
   'use strict';
 
@@ -639,7 +639,7 @@
       A.state.artifacts.unshift({ name, kind: 'code', lang: 'markdown', meta: `${r.name} · ${tool.name}`, time: Date.now(), code: outText(), gen: true });
       A.save(); A.renderRecents(); A.toast(`Saved ${name} to Artifacts`, 'download'); A.log(`Saved ${name}`); return;
     }
-    if (k === 'pdf') { const t = outText(); const md = `# ${tool.name}\n\n${t.split('\n').slice(2).join('\n').replace(/^(Inputs|Results):$/gm, '## $1')}`; window.GASDocs ? window.GASDocs.save('pdf', md, `${tool.name} (${r.name})`).then((n) => A.toast(`Downloaded ${n}`, 'download')).catch((e) => A.toast(e.message, 'x')) : A.toast('PDF export is not available.', 'x'); return; }
+    if (k === 'pdf') { const t = outText(); const md = `# ${tool.name}\n\n${t.split('\n').slice(2).join('\n').replace(/^(Inputs|Results):$/gm, '## $1')}`; window.CodeFarmDocs ? window.CodeFarmDocs.save('pdf', md, `${tool.name} (${r.name})`).then((n) => A.toast(`Downloaded ${n}`, 'download')).catch((e) => A.toast(e.message, 'x')) : A.toast('PDF export is not available.', 'x'); return; }
     if (k === 'ask') {
       const msg = lastOut.o.ask || `Here are the results from my ${tool.name}. Check them, explain what they mean in plain language, and tell me what I should do next.\n\n${outText(true)}`;
       A.send(msg);
@@ -842,7 +842,7 @@
   }
 
   /* ---------------- Public API (used by app.js) ---------------- */
-  window.GASPro = {
+  window.CodeFarmPro = {
     init(api) {
       A = api;
       vals = A.store.get('pro:tools', {}) || {};

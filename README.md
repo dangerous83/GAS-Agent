@@ -1,6 +1,6 @@
-# GAS Agent — White-label Interface Studio
+# CodeFarm — White-label Interface Studio
 
-A white-label front end for the GAS Agent platform with **seven complete interfaces** sharing the same features. **Pro** is the main interface and opens by default.
+A white-label front end for the CodeFarm platform with **seven complete interfaces** sharing the same features. **Pro** is the main interface and opens by default.
 
 | Skin | Style | Open |
 |------|-------|------|
@@ -48,7 +48,7 @@ Chats remember the role they were started with, and opening one switches back to
 
 This is a static site, so Vercel needs no build settings.
 
-This repository is connected to Vercel through the Vercel GitHub integration (project `gas-agent`). Every push to `main` deploys to production and every other branch gets a preview URL; no GitHub Actions setup is needed.
+This repository is connected to Vercel through the Vercel GitHub integration (project `codefarm`, served at `https://codefarm.vercel.app` once the Vercel project is renamed). Every push to `main` deploys to production and every other branch gets a preview URL; no GitHub Actions setup is needed.
 
 To connect a fork or a new copy:
 

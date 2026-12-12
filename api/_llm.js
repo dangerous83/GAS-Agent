@@ -64,7 +64,7 @@ export async function streamChat(p, { system, messages, maxTokens = 4096 }) {
   } else {
     const headers = { 'content-type': 'application/json' };
     if (p.apiKey) headers.authorization = `Bearer ${p.apiKey}`;
-    if (p.name === 'OpenRouter') { headers['X-Title'] = 'GAS Agent'; }
+    if (p.name === 'OpenRouter') { headers['X-Title'] = 'CodeFarm'; }
     res = await fetch(p.baseUrl + (p.path ?? '/chat/completions'), {
       method: 'POST', headers,
       body: JSON.stringify({ model: p.model, messages: [{ role: 'system', content: system }, ...msgs], stream: true }),

@@ -1,4 +1,4 @@
-/* GAS Agent — turns Markdown into real downloadable files.
+/* CodeFarm — turns Markdown into real downloadable files.
    Word (.docx) is built here (Office Open XML in a small zip writer).
    PDF uses jsPDF, loaded from assets/vendor only when first needed. */
 (() => {
@@ -50,7 +50,7 @@
     return t.slice(0, 90) || 'Document';
   }
   const fileBase = (t) => (t || 'Document').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 60).replace(/[.\s]+$/, '') || 'Document';
-  const brand = () => (window.GASBrand && window.GASBrand()) || 'GAS Agent';
+  const brand = () => (window.CodeFarmBrand && window.CodeFarmBrand()) || 'CodeFarm';
 
   /* ---------- Zip (store, no compression) ---------- */
   const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -206,5 +206,5 @@
     download(blob, name); return name;
   }
 
-  window.GASDocs = { blocks, titleOf, docx, pdf, save, download };
+  window.CodeFarmDocs = { blocks, titleOf, docx, pdf, save, download };
 })();
