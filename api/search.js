@@ -5,7 +5,7 @@ import { json } from './_llm.js';
 
 export const config = { runtime: 'edge' };
 
-const UA = 'GAS-Agent/1.0 (+https://github.com/dangerous83/GAS-Agent)';
+const UA = 'CodeFarm/1.0 (+https://github.com/dangerous83/GAS-Agent)';
 const strip = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
 async function getJSON(url, ms = 5000) {

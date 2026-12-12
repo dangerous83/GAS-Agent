@@ -1,4 +1,4 @@
-/* GAS Agent — white-label interface behavior (shared by all skins) */
+/* CodeFarm — white-label interface behavior (shared by all skins) */
 (() => {
   'use strict';
 
@@ -9,9 +9,22 @@
   const icon = (id, cls = '') => `<svg class="ico ${cls}"><use href="#i-${id}"/></svg>`;
   let reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* One-time move of data saved under the old "gas:" prefix to "codefarm:". */
+  try {
+    const old = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('gas:')) old.push(k); }
+    old.forEach((k) => {
+      const nk = 'codefarm:' + k.slice(4);
+      let v = localStorage.getItem(k);
+      if (k === 'gas:brand' && v && v.includes('"GAS Agent"')) v = v.replace('"GAS Agent"', '"CodeFarm"');
+      if (localStorage.getItem(nk) == null) localStorage.setItem(nk, v);
+      localStorage.removeItem(k);
+    });
+  } catch { /* storage unavailable */ }
+
   const store = {
-    get(k, d) { try { const v = localStorage.getItem('gas:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem('gas:' + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
+    get(k, d) { try { const v = localStorage.getItem('codefarm:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('codefarm:' + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
   };
 
   const SKINS = {
@@ -23,7 +36,7 @@
     gold: { name: 'Gold', label: 'Quiet luxury' },
     matte: { name: 'Matte', label: 'Matte black · Red' },
   };
-  const DEFAULT_BRAND = { name: 'GAS Agent', tagline: 'Assistant' };
+  const DEFAULT_BRAND = { name: 'CodeFarm', tagline: 'Assistant' };
 
   const PROVIDERS = [
     { id: 'openrouter', name: 'OpenRouter', sub: 'Many models, one key', type: 'key', model: 'openrouter/auto' },
@@ -90,25 +103,25 @@
   /* ---------------- Logo ---------------- */
   let logoN = 0;
   function logoSVG(size) {
-    const id = 'gasg' + (++logoN);
+    const id = 'cfg' + (++logoN);
     return `<svg class="logo-svg" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
       <defs><linearGradient id="${id}" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
         <stop offset="0" style="stop-color:var(--logo-a)"/><stop offset="1" style="stop-color:var(--logo-b)"/></linearGradient></defs>
       <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#${id})"/>
       <rect class="logo-edge" x="2.75" y="2.75" width="58.5" height="58.5" rx="16.4" fill="none"/>
-      <path class="logo-ink" d="M42.6 21.4A15 15 0 1 0 47 34H33" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle class="logo-dot" cx="33" cy="34" r="4"/>
+      <path class="logo-ink" d="M41.6 22.5A15 15 0 1 0 41.6 45.5" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle class="logo-dot" cx="32" cy="34" r="4"/>
       <circle class="logo-orbit" cx="49.5" cy="14.5" r="3.3"/>
     </svg>`;
   }
-  const STANDALONE_LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256"><defs><linearGradient id="g" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3A6BFF"/><stop offset="1" stop-color="#18C7B8"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="17" fill="url(#g)"/><rect x="2.75" y="2.75" width="58.5" height="58.5" rx="16.4" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.5"/><path d="M42.6 21.4A15 15 0 1 0 47 34H33" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33" cy="34" r="4" fill="#fff"/><circle cx="49.5" cy="14.5" r="3.3" fill="#fff"/></svg>`;
+  const STANDALONE_LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256"><defs><linearGradient id="g" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3A6BFF"/><stop offset="1" stop-color="#18C7B8"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="17" fill="url(#g)"/><rect x="2.75" y="2.75" width="58.5" height="58.5" rx="16.4" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.5"/><path d="M41.6 22.5A15 15 0 1 0 41.6 45.5" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="34" r="4" fill="#fff"/><circle cx="49.5" cy="14.5" r="3.3" fill="#fff"/></svg>`;
 
   function paintLogos(root = document) {
     $$('[data-logo]', root).forEach((el) => { if (!el.firstElementChild) el.innerHTML = logoSVG(el.dataset.logo || 32); });
   }
 
   /* ---------------- Brand (white label) ---------------- */
-  window.GASBrand = () => state.brand.name;
+  window.CodeFarmBrand = () => state.brand.name;
   function applyBrand() {
     const { name, tagline } = state.brand;
     $$('[data-brand="name"]').forEach((el) => { el.textContent = name; });
@@ -825,7 +838,7 @@
     lines.push('When asked about a person, share what reliable public sources say, focusing on public figures and professional information. Do not compile or guess private details about private individuals (home address, phone number, family members, ID numbers, location); suggest official or professional channels instead.');
     if (AI.webContext) lines.push(AI.webContext);
     else lines.push('No web results are attached to this message. For recent events or people you are unsure about, say your knowledge may be out of date and that the user can ask you to "search" or "look up" the topic.');
-    const role = window.GASPro && window.GASPro.system();
+    const role = window.CodeFarmPro && window.CodeFarmPro.system();
     if (role) lines.push(role);
     return lines.join('\n\n');
   }
@@ -1033,7 +1046,7 @@
     if (out) {
       const m = { role: 'ai', text: out, html: md(out) };
       if (extra.sources && extra.sources.length) m.sources = extra.sources;
-      if (extra.doc && !error && !stopped) { m.doc = { title: window.GASDocs ? window.GASDocs.titleOf(out, title) : title }; saveDocArtifact(out, m.doc.title); }
+      if (extra.doc && !error && !stopped) { m.doc = { title: window.CodeFarmDocs ? window.CodeFarmDocs.titleOf(out, title) : title }; saveDocArtifact(out, m.doc.title); }
       c.messages.push(m);
       decorateAI(holder, m); scrollDown(true);
       codeArtifacts(out, title);
@@ -1096,7 +1109,7 @@
     if (id === 'matte') Trails.init();
     if (id === 'cyber') { startClock(); if (!bootedCyber) { bootedCyber = true; boot(); } } else stopClock();
     paintModel();
-    if (window.GASPro) window.GASPro.onView();
+    if (window.CodeFarmPro) window.CodeFarmPro.onView();
   }
 
   /* Cyber boot sequence */
@@ -1273,7 +1286,7 @@
     renderRecents();
     closeNav();
   }
-  const proView = () => { if (window.GASPro) window.GASPro.onView(); };
+  const proView = () => { if (window.CodeFarmPro) window.CodeFarmPro.onView(); };
 
   function renderSection(id, flash) {
     const s = SECTIONS[id];
@@ -1350,7 +1363,7 @@
   const current = () => state.convos.find((c) => c.id === state.current);
 
   function newChat() {
-    if (window.GASPro) window.GASPro.beforeNewChat();
+    if (window.CodeFarmPro) window.CodeFarmPro.beforeNewChat();
     state.current = null;
     state.attachments = [];
     renderAttachments();
@@ -1360,7 +1373,7 @@
   }
   function openConvo(id) {
     state.current = id;
-    if (window.GASPro) window.GASPro.onOpenConvo(current());
+    if (window.CodeFarmPro) window.CodeFarmPro.onOpenConvo(current());
     showSection('chat');
     renderThread();
   }
@@ -1450,8 +1463,8 @@
     log(`Created ${name}`);
   }
   async function exportDoc(kind, md2, title) {
-    if (!window.GASDocs) { toast('Document export is not available.', 'x'); return; }
-    try { toast(kind === 'pdf' ? 'Creating PDF…' : 'Creating Word document…', 'file'); const name = await window.GASDocs.save(kind, md2, title || undefined); toast(`Downloaded ${name}`, 'download'); log(`Downloaded ${name}`); }
+    if (!window.CodeFarmDocs) { toast('Document export is not available.', 'x'); return; }
+    try { toast(kind === 'pdf' ? 'Creating PDF…' : 'Creating Word document…', 'file'); const name = await window.CodeFarmDocs.save(kind, md2, title || undefined); toast(`Downloaded ${name}`, 'download'); log(`Downloaded ${name}`); }
     catch (e) { toast(e.message || 'Could not create the file.', 'x'); }
   }
   function openDoc(a) {
@@ -1459,7 +1472,7 @@
     $('#lbMeta').textContent = 'Document · download as PDF or Word';
     $('#lbStage').innerHTML = `<div class="doc-preview">${md(a.doc)}</div>`;
     const acts = $('#lbActions'); acts.innerHTML = '';
-    const title = window.GASDocs ? window.GASDocs.titleOf(a.doc, a.name) : a.name;
+    const title = window.CodeFarmDocs ? window.CodeFarmDocs.titleOf(a.doc, a.name) : a.name;
     [['Copy text', 'copy', () => copy(a.doc, 'Text copied')], ['Word', 'download', () => exportDoc('docx', a.doc, title)], ['PDF', 'download', () => exportDoc('pdf', a.doc, title), true]].forEach(([l, i, fn, pr]) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = pr ? 'btn-primary' : 'btn-ghost'; b.innerHTML = icon(i) + esc(l); b.onclick = fn; acts.append(b);
     });
@@ -1520,7 +1533,7 @@
       B.push({ type: 'p', text: `Hello! I'm ${brand}. I can chat, work with files in your workspace, and create documents, spreadsheets, PDFs and images. What should we start with?` });
     } else {
       const short = text.length > 60 ? text.slice(0, 57) + '…' : text;
-      const rn = window.GASPro && window.GASPro.roleName();
+      const rn = window.CodeFarmPro && window.CodeFarmPro.roleName();
       B.push({ type: 'p', text: rn ? `As your ${rn}, here's how I would approach "${short}":` : `Here's how I would approach "${short}":` });
       B.push({ type: 'list', items: ['Clarify the goal and what a good result looks like', 'Gather what I need from your workspace files', 'Draft the result and save it where you can find it'] });
       B.push({ type: 'p', text: state.auto ? 'Auto-approve is on, so I will go ahead with file changes without asking.' : 'I will ask before creating or changing any files. Shall I start?' });
@@ -1551,7 +1564,7 @@
     $('#sendBtn').disabled = true;
     let c = current();
     if (!c) {
-      c = { id: 'c-' + now().toString(36), title: text.length > 42 ? text.slice(0, 40) + '…' : text, updated: now(), messages: [], role: window.GASPro ? window.GASPro.roleId() : undefined };
+      c = { id: 'c-' + now().toString(36), title: text.length > 42 ? text.slice(0, 40) + '…' : text, updated: now(), messages: [], role: window.CodeFarmPro ? window.CodeFarmPro.roleId() : undefined };
       state.convos.unshift(c);
       state.current = c.id;
     }
@@ -1602,7 +1615,7 @@
 
     if (wantDoc) {
       const docMd = sampleDoc(text);
-      const m = { role: 'ai', text: docMd, html: '<p class="note">Offline preview: live AI is not available here, so this is a sample document. On your Vercel site the AI writes the full content.</p>' + md(docMd), doc: { title: window.GASDocs ? window.GASDocs.titleOf(docMd) : 'Document' } };
+      const m = { role: 'ai', text: docMd, html: '<p class="note">Offline preview: live AI is not available here, so this is a sample document. On your Vercel site the AI writes the full content.</p>' + md(docMd), doc: { title: window.CodeFarmDocs ? window.CodeFarmDocs.titleOf(docMd) : 'Document' } };
       const body0 = $('.body', holder); body0.innerHTML = m.html; decorateAI(holder, m);
       c.messages.push(m); c.updated = now(); saveDocArtifact(docMd, m.doc.title); save(); renderRecents(); scrollDown(true);
       state.busy = false; $('#sendBtn').disabled = false;
@@ -1699,7 +1712,7 @@
     AI.key = local ? null : key;
     store.set('model', state.model);
     state.choice = model;
-    if (!local && !AI.backend) toast('Your key works through the GAS Agent server, so it needs the Vercel site.', 'key');
+    if (!local && !AI.backend) toast('Your key works through the CodeFarm server, so it needs the Vercel site.', 'key');
     closeModals();
     paintModel();
     toast(`Connected to ${provSel.name}`);
@@ -1816,7 +1829,7 @@
       ...Object.entries(SECTIONS).map(([k, s]) => ({ g: 'Go to', label: s.title, ico: s.icon, run: () => showSection(k) })),
       ...Object.entries(SKINS).map(([k, s]) => ({ g: 'Interface', label: `${s.name} interface`, ico: 'layers', hint: s.label, run: () => { location.hash = k; } })),
       { g: 'Interface', label: 'Back to studio', ico: 'home', run: () => { location.hash = 'studio'; } },
-      ...(window.GASPro ? window.GASPro.paletteItems() : []),
+      ...(window.CodeFarmPro ? window.CodeFarmPro.paletteItems() : []),
       ...state.convos.filter((c) => !c.archived).map((c) => ({ g: 'Chats', label: c.title, ico: 'search', hint: relTime(c.updated), run: () => openConvo(c.id) })),
     ];
     return cmds;
@@ -1851,7 +1864,7 @@
     notifScheduled: true, notifTeam: true, notifEmail: false, notifSound: false,
     saveHistory: true, analytics: false,
     instructions: '', tone: 'Balanced', replyLanguage: 'Match my message',
-    branchPrefix: 'gas', labelSessions: true, transcriptView: 'Normal', autoPR: false, prDraft: true, autoFix: false,
+    branchPrefix: 'codefarm', labelSessions: true, transcriptView: 'Normal', autoPR: false, prDraft: true, autoFix: false,
   };
   state.prefs = Object.assign({}, PREF_DEFAULTS, store.get('prefs', {}));
   state.billing = Object.assign({ plan: 'free', cycle: 'monthly', renews: null, invoices: [] }, store.get('billing', {}));
@@ -1882,7 +1895,7 @@
     { sep: true },
     { id: 'appearance', label: 'Appearance', icon: 'palette', rows: [
       { type: 'skins', label: 'Interface', desc: 'Choose one of the six white-label interfaces.' },
-      { type: 'brand', key: 'name', label: 'Product name', desc: 'Replaces “GAS Agent” everywhere.' },
+      { type: 'brand', key: 'name', label: 'Product name', desc: 'Replaces “CodeFarm” everywhere.' },
       { type: 'brand', key: 'tagline', label: 'Subtitle', desc: 'Shown under the product name.' },
       { type: 'segment', key: 'fontSize', label: 'Text size', desc: 'Scale text and controls.', options: ['Small', 'Default', 'Large'] },
       { type: 'toggle', key: 'reduceMotion', label: 'Reduce motion', desc: 'Turn off background animation and transitions.' },
@@ -1919,7 +1932,7 @@
       { type: 'select', key: 'replyLanguage', label: 'Reply language', desc: 'Language the agent answers in.', options: ['Match my message', 'English', 'Filipino', 'Español'] },
     ] },
     { id: 'code', label: 'Code', icon: 'code', rows: [
-      { type: 'input', key: 'branchPrefix', label: 'Branch prefix', desc: 'Added to the start of every branch name the agent creates.', placeholder: 'gas' },
+      { type: 'input', key: 'branchPrefix', label: 'Branch prefix', desc: 'Added to the start of every branch name the agent creates.', placeholder: 'codefarm' },
       { type: 'toggle', key: 'labelSessions', label: 'Label sessions by status', desc: 'Mark each session as blocked, ready for review, or done.' },
       { type: 'segment', key: 'transcriptView', label: 'Default transcript view', desc: 'How much detail new sessions show.', options: ['Normal', 'Thinking', 'Verbose'] },
       { type: 'heading', label: 'Pull requests' },
@@ -2036,7 +2049,7 @@
     const msgs = state.convos.reduce((n, c) => n + c.messages.filter((m) => m.role === 'user').length, 0);
     const imgs = state.artifacts.filter((a) => a.kind === 'png' && a.gen).length;
     const vids = state.artifacts.filter((a) => a.kind === 'webm' && a.gen).length;
-    let bytes = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('gas:')) bytes += (localStorage.getItem(k) || '').length * 2; } } catch { /* storage unavailable */ }
+    let bytes = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('codefarm:')) bytes += (localStorage.getItem(k) || '').length * 2; } } catch { /* storage unavailable */ }
     const mb = bytes / 1048576;
     const meter = (label, used, max, unit = '') => {
       const pct = Math.min(100, (used / max) * 100);
@@ -2081,7 +2094,7 @@
     document.body.classList.toggle('calm', !!P.reduceMotion);
     if (!changed || changed === 'defaultMode') { state.mode = P.defaultMode; $('#modeName').textContent = P.defaultMode; }
     if (!changed || changed === 'autoApproveDefault') { state.auto = !!P.autoApproveDefault; $('#autoBtn').setAttribute('aria-pressed', state.auto); }
-    if (changed === 'saveHistory' && !P.saveHistory) { try { localStorage.removeItem('gas:convos'); } catch { /* storage unavailable */ } }
+    if (changed === 'saveHistory' && !P.saveHistory) { try { localStorage.removeItem('codefarm:convos'); } catch { /* storage unavailable */ } }
     if (changed === 'saveHistory' && P.saveHistory) save();
   }
   function exportChats() {
@@ -2275,7 +2288,7 @@
     $('#wlReset').addEventListener('click', () => {
       state.brand = Object.assign({}, DEFAULT_BRAND); store.set('brand', state.brand);
       $('#wlName').value = ''; $('#wlTag').value = ''; applyBrand();
-      toast('Reset to GAS Agent');
+      toast('Reset to CodeFarm');
     });
     $('#copyLogo').addEventListener('click', () => copy(STANDALONE_LOGO, 'Logo SVG copied'));
   }
@@ -2339,7 +2352,7 @@
         'auto': () => { state.auto = !state.auto; a.setAttribute('aria-pressed', state.auto); toast(state.auto ? 'Auto-approve on: the agent acts without asking' : 'Auto-approve off: the agent asks first'); log(`Auto-approve ${state.auto ? 'on' : 'off'}`); },
       };
       if (map[act]) { e.preventDefault(); map[act](); }
-      else if (window.GASPro && window.GASPro.action(act, a)) e.preventDefault();
+      else if (window.CodeFarmPro && window.CodeFarmPro.action(act, a)) e.preventDefault();
     });
 
     $('#composer').addEventListener('submit', (e) => { e.preventDefault(); send(); });
@@ -2395,8 +2408,8 @@
   paintModel();
   checkBackend();
   window.addEventListener('load', () => highlight(document));
-  if (window.GASPro) {
-    window.GASPro.init({
+  if (window.CodeFarmPro) {
+    window.CodeFarmPro.init({
       state, store, $, $$, esc, icon, toast, log, md, sleep, save, send, newChat, openConvo, showSection, renderRecents,
       popover, closePopover, openSettings, openPalette, pickFolder, startTour, autosize, paintLogos, applyBrand, copy, downloadText, openCode,
       current, aiAvailable: () => aiAvailable(), skins: SKINS,
