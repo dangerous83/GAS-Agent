@@ -11,6 +11,9 @@
 // With none of them set, a free public model (Pollinations) is used so the
 // app works straight after deploying. Set DISABLE_FREE_MODEL=1 to turn that off.
 
+// Free-tier Gemini models tried in order when the chosen one is slow, busy or unavailable.
+export const GEMINI_BACKUPS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+
 const PRESETS = {
   anthropic: { kind: 'anthropic', name: 'Anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-sonnet-5-6' },
   openai: { kind: 'responses', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-6.3-astra' },
@@ -31,7 +34,7 @@ export const listProviders = (env) => Object.keys(PRESETS).map((id) => fromEnv(i
 export function resolveProvider(env, override, engine) {
   if (override && typeof override.apiKey === 'string' && override.apiKey.length > 8 && Object.hasOwn(PRESETS, override.provider)) {
     const p = PRESETS[override.provider];
-    return { ...p, apiKey: override.apiKey, model: String(override.model || p.model).slice(0, 120), source: 'user' };
+    return { ...p, id: override.provider, apiKey: override.apiKey, model: String(override.model || p.model).slice(0, 120), source: 'user' };
   }
   if (typeof engine === 'string' && Object.hasOwn(PRESETS, engine)) { const p = fromEnv(engine, env); if (p) return p; }
   for (const id of Object.keys(PRESETS)) { const p = fromEnv(id, env); if (p) return p; }
@@ -56,22 +59,22 @@ function alternate(messages) {
 }
 
 function errorText(raw) {
-  try { const j = JSON.parse(raw); return (j.error && (j.error.message || j.error)) || j.message || raw; } catch { return raw; }
+  try { let j = JSON.parse(raw); if (Array.isArray(j)) j = j[0] || {}; return (j.error && (j.error.message || j.error)) || j.message || raw; } catch { return raw; }
 }
 
 // Calls the provider and returns a ReadableStream of plain UTF-8 text deltas.
-export async function streamChat(p, { system, messages, maxTokens = 16000 }) {
+export async function streamChat(p, { system, messages, maxTokens = 16000, effort, signal }) {
   let res;
   const msgs = alternate(messages);
   if (p.kind === 'anthropic') {
     res = await fetch(`${p.baseUrl}/messages`, {
-      method: 'POST',
+      method: 'POST', signal,
       headers: { 'content-type': 'application/json', 'x-api-key': p.apiKey, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({ model: p.model, max_tokens: maxTokens, system, messages: msgs, stream: true }),
     });
   } else if (p.kind === 'responses') {
     res = await fetch(`${p.baseUrl}/responses`, {
-      method: 'POST',
+      method: 'POST', signal,
       headers: { 'content-type': 'application/json', authorization: `Bearer ${p.apiKey}` },
       body: JSON.stringify({ model: p.model, instructions: system, input: msgs, stream: true, store: false }),
     });
@@ -80,8 +83,8 @@ export async function streamChat(p, { system, messages, maxTokens = 16000 }) {
     if (p.apiKey) headers.authorization = `Bearer ${p.apiKey}`;
     if (p.name === 'OpenRouter') { headers['X-Title'] = 'Cerevik Pro'; }
     res = await fetch(p.baseUrl + (p.path ?? '/chat/completions'), {
-      method: 'POST', headers,
-      body: JSON.stringify({ model: p.model, messages: [{ role: 'system', content: system }, ...msgs], stream: true }),
+      method: 'POST', headers, signal,
+      body: JSON.stringify({ model: p.model, messages: [{ role: 'system', content: system }, ...msgs], stream: true, ...(effort && p.id === 'gemini' ? { reasoning_effort: effort } : {}) }),
     });
   }
   if (!res.ok) {

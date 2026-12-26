@@ -1,6 +1,6 @@
 // POST /api/chat  →  streams the model's reply as plain text.
-// Body: { messages: [{ role: 'user' | 'assistant', content }], system?, engine?, override? }
-import { resolveProvider, streamChat, json } from './_llm.js';
+// Body: { messages: [{ role: 'user' | 'assistant', content }], system?, engine?, deep?, override? }
+import { resolveProvider, streamChat, json, GEMINI_BACKUPS } from './_llm.js';
 import { guard } from './_auth.js';
 
 export const config = { runtime: 'edge' };
@@ -25,15 +25,57 @@ export default async function handler(req) {
   const provider = resolveProvider(process.env, body.override, body.engine);
   if (!provider) return json({ error: 'No AI model is configured on the server. Add an API key in Vercel → Settings → Environment Variables.' }, 503);
 
-  try {
-    const stream = await streamChat(provider, { system, messages });
-    return new Response(stream, {
-      headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-provider': provider.name, 'x-model': provider.model },
-    });
-  } catch (e) {
-    if (e.status === 401 || e.status === 403) return json({ error: `${provider.name} rejected the API key. Check it in your settings.` }, 502);
-    if (e.status === 429) return json({ error: `${provider.name} is rate limiting requests. Wait a moment and try again.` }, 429);
-    if (e.status) return json({ error: `${provider.name} returned an error (${e.status}): ${e.detail || 'no details'}` }, 502);
-    return json({ error: `Could not reach ${provider.name}. Try again in a moment.` }, 502);
-  }
+  return new Response(relay(provider, { system, messages }, !!body.deep), {
+    headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store, no-transform', 'x-provider': provider.name, 'x-model': provider.model },
+  });
+}
+
+function explain(p, e) {
+  if (e.slow) return `${p.model} took too long to answer. Try again in a moment.`;
+  if (e.status === 401 || e.status === 403) return `${p.name} refused the API key (${e.status}). ${e.detail || ''}`;
+  if (e.status === 429) return `${p.name} says the free or paid limit is used up for now. Wait a minute and try again. ${e.detail || ''}`;
+  if (e.status) return `${p.name} (${p.model}) returned an error (${e.status}): ${e.detail || 'no details'}`;
+  return `Could not reach ${p.name}. Try again in a moment.`;
+}
+
+// The host drops a request that stays silent for 25 seconds, and thinking models can take longer.
+// So the reply opens at once: BEAT is an invisible "still working" mark, and BEAT + "!" starts an error.
+const BEAT = '\u2063';
+function relay(provider, chat, deep) {
+  const enc = new TextEncoder();
+  const tries = [provider, ...(provider.id === 'gemini' ? GEMINI_BACKUPS.filter((m) => m !== provider.model).map((model) => ({ ...provider, model })) : [])];
+  let ctl = null, gone = false, beat = null;
+  return new ReadableStream({
+    async start(out) {
+      const put = (t) => { if (!gone) out.enqueue(typeof t === 'string' ? enc.encode(t) : t); };
+      put(BEAT); beat = setInterval(() => put(BEAT), 5000);
+      let problem = '';
+      for (const p of tries) {
+        if (gone) break;
+        ctl = new AbortController(); let slow = false, begun = false;
+        const timer = setTimeout(() => { slow = true; ctl.abort(); }, deep ? 90000 : tries.length > 1 ? 25000 : 120000);
+        try {
+          const reader = (await streamChat(p, { ...chat, effort: deep ? 'medium' : 'low', signal: ctl.signal })).getReader();
+          for (;;) {
+            const { done, value } = await reader.read(); if (done) break;
+            if (!begun) { begun = true; clearTimeout(timer); }
+            put(value);
+          }
+          if (begun) { problem = ''; break; }
+          problem = problem || `${p.model} returned an empty reply. Try again.`;
+        } catch (e) {
+          e.slow = slow;
+          console.warn('chat', p.model, slow ? 'slow' : e.status || e.message, e.detail || '');
+          if (begun) { problem = 'The connection to the AI dropped part-way. Try again.'; break; }
+          problem = problem || explain(p, e);
+          if (e.status === 401 || e.status === 403) break;
+        } finally { clearTimeout(timer); }
+      }
+      clearInterval(beat);
+      if (gone) return;
+      if (problem) put(`${BEAT}!${problem}`);
+      out.close();
+    },
+    cancel() { gone = true; clearInterval(beat); if (ctl) ctl.abort(); },
+  });
 }

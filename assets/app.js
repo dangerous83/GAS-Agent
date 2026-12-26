@@ -624,7 +624,7 @@
       return (r.headers.get('content-type') || '').includes('event-stream') ? sseText(r) : new Response(JSON.parse(await r.text()).choices?.[0]?.message?.content || '').body;
     }
     const override = ownModelActive() && !usingLocal() ? { provider: state.model.providerId, apiKey: AI.key, model: state.model.model } : undefined;
-    const r = await fetch('/api/chat', { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages, system, override, engine: state.engine || undefined }) });
+    const r = await fetch('/api/chat', { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages, system, override, engine: state.engine || undefined, deep: state.sendAs === 'code' }) });
     if (r.status === 401) { AI.admin = false; showGate(); throw new Error('Your session ended. Sign in again, then press Try again.'); }
     if (!r.ok) { let msg = `The AI service returned ${r.status}.`; try { msg = (await r.json()).error || msg; } catch { /* not json */ } throw new Error(msg); }
     return r.body;
@@ -764,19 +764,23 @@
   async function streamReply(holder, c, title, extra = {}) {
     const body = $('.body', holder);
     AI.ctrl = new AbortController(); setStreaming(true);
-    let out = '', error = '', stopped = false, raf = 0;
+    let out = '', raw = '', fault = '', error = '', stopped = false, raf = 0;
     const paint = () => { raf = 0; body.innerHTML = md(out) + '<span class="caret"></span>'; scrollDown(true); };
     try {
       const stream = await openStream(c, AI.ctrl.signal);
       const reader = stream.getReader(); const dec = new TextDecoder();
       for (;;) {
         const { done, value } = await reader.read(); if (done) break;
-        out += dec.decode(value, { stream: true });
-        if (!raf) raf = requestAnimationFrame(paint);
+        raw += dec.decode(value, { stream: true });
+        const bad = raw.indexOf('\u2063!');
+        out = (bad < 0 ? raw : raw.slice(0, bad)).replace(/\u2063/g, '');
+        if (bad >= 0) { fault = raw.slice(bad + 2); continue; }
+        if (out && !raf) raf = requestAnimationFrame(paint);
       }
     } catch (e) {
       if (e.name === 'AbortError') stopped = true; else error = e.message || 'Something went wrong.';
     }
+    if (fault && !stopped && !error) error = fault;
     if (raf) cancelAnimationFrame(raf);
     AI.ctrl = null; setStreaming(false);
     let html = md(out);
