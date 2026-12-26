@@ -1,11 +1,13 @@
 // POST /api/chat  →  streams the model's reply as plain text.
-// Body: { messages: [{ role: 'user' | 'assistant', content }], system?, override? }
+// Body: { messages: [{ role: 'user' | 'assistant', content }], system?, engine?, override? }
 import { resolveProvider, streamChat, json } from './_llm.js';
+import { guard } from './_auth.js';
 
 export const config = { runtime: 'edge' };
 
 export default async function handler(req) {
   if (req.method !== 'POST') return json({ error: 'Use POST.' }, 405);
+  const no = await guard(req); if (no) return no;
   let body;
   try {
     const raw = await req.text();
@@ -16,11 +18,11 @@ export default async function handler(req) {
   const messages = (Array.isArray(body.messages) ? body.messages : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-24)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, 24000) }));
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 60000) }));
   if (!messages.length || messages[messages.length - 1].role !== 'user') return json({ error: 'The last message must come from the user.' }, 400);
 
   const system = String(body.system || 'You are a helpful assistant.').slice(0, 8000);
-  const provider = resolveProvider(process.env, body.override);
+  const provider = resolveProvider(process.env, body.override, body.engine);
   if (!provider) return json({ error: 'No AI model is configured on the server. Add an API key in Vercel → Settings → Environment Variables.' }, 503);
 
   try {

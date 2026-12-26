@@ -1,8 +1,9 @@
 {
-  "name": "codefarm",
+  "name": "cerevik-pro",
   "private": true,
-  "version": "1.0.0",
-  "description": "CodeFarm white-label studio with a Vercel AI backend",
+  "version": "2.0.0",
+  "description": "Cerevik Pro: a private AI workspace for chat, code, images and documents",
   "type": "module",
+  "scripts": { "dev": "node scripts/dev.mjs" },
   "engines": { "node": ">=18" }
 }

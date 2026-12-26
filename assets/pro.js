@@ -1,5 +1,5 @@
-/* CodeFarm — Pro workspace: job models (roles), role tools and the Overview home.
-   Loaded before app.js; app.js calls CodeFarmPro.init(api) with its shared helpers. */
+/* Cerevik Pro — Pro workspace: job models (roles), role tools and the Overview home.
+   Loaded before app.js; app.js calls CerevikPro.init(api) with its shared helpers. */
 (() => {
   'use strict';
 
@@ -519,23 +519,23 @@
         { ico: 'tool', tool: 'seeding', t: 'Seeding rate', s: 'Plants per ha and seed kg.' },
       ], tools: ['fertilizer', 'seeding'] },
   ];
-  const GENERAL = { id: 'general', name: 'General assistant', ico: 'spark', tagline: 'No job model: a general assistant for any task.', skills: ['Writing and documents', 'Analysis and planning', 'Code, images and video'], persona: '',
+  const GENERAL = { id: 'general', name: 'All-rounder', ico: 'spark', tagline: 'No job model: a general assistant for any task.', skills: ['Writing and documents', 'Analysis and planning', 'Code, images and video'], persona: '',
     tasks: [
-      { ico: 'file', t: 'Write a document', s: 'Draft, edit and refine.', p: 'Write a [type of document] about [topic] for [audience].' },
+      { ico: 'file', studio: 'doc', t: 'Write a document', s: 'Download as PDF or Word.', p: 'Write a [type of document] about [topic] for [audience].' },
       { ico: 'sheet', t: 'Analyze data', s: 'Turn numbers into insight.', p: 'Analyze this data and tell me the key trends and what to do next: [paste data]' },
-      { ico: 'code', t: 'Build with code', s: 'From idea to working app.', p: 'Build a working [app or page] in HTML that [what it should do].' },
-      { ico: 'image', t: 'Create an image', s: 'Bring your ideas to life.', p: 'Generate an image of [describe the scene]' },
+      { ico: 'code', studio: 'code', t: 'Build a page or app', s: 'Runs next to the chat.', p: 'Build a [page or app] that [what it should do].' },
+      { ico: 'image', studio: 'image', t: 'Make an image', s: 'Pick a shape and a look.', p: '[Describe the scene, colours and mood]' },
     ], tools: ['vat', 'loan'] };
   const ALL = [...ROLES, GENERAL];
   const roleById = (id) => ALL.find((r) => r.id === id);
 
   /* ---------------- State ---------------- */
-  let A = null; let roleId = 'accountant'; let painted = ''; let showAll = false;
+  let A = null; let roleId = 'general'; let painted = ''; let showAll = false;
   // 'overview' = the workspace home; 'chat' = a clean New chat screen.
   let mode = 'overview'; let toOverview = false;
   const activeTool = {}; let vals = {};
 
-  const role = () => roleById(roleId) || ROLES[0];
+  const role = () => roleById(roleId) || GENERAL;
   const isPro = () => !!A && A.state.skin === 'pro';
 
   function defaults(id) { const o = {}; T[id].fields.forEach((f) => { o[f.k] = f.value === 'today' ? iso(new Date()) : Array.isArray(f.value) ? f.value.slice() : f.value; }); return o; }
@@ -545,10 +545,9 @@
   /* ---------------- Rendering ---------------- */
   function paintRole() {
     const r = role();
-    A.$('#roleName').textContent = r.id === 'general' ? 'General' : r.name;
+    A.$('#roleName').textContent = r.name;
     A.$('#roleIco use').setAttribute('href', `#i-${r.ico}`);
-    A.$('#roleBtn').title = `Job model: ${r.name}. Click to change.`;
-    A.$('#prompt').placeholder = 'Ask anything, or describe a task…';
+    A.$('#roleBtn').title = `Role: ${r.name}. Click to change.`;
   }
 
   function renderTasks(animate) {
@@ -578,9 +577,8 @@
     const who = r.id === 'general' ? 'the assistant' : `your ${r.name}`;
     box.innerHTML = `
       <div class="pk-banner">
-        <img src="assets/img/cubes.webp" alt="" loading="lazy" decoding="async">
         <div class="pk-banner-in">
-          <span class="pk-badge">${A.icon(r.ico, 'sm')}${A.esc(r.id === 'general' ? 'General assistant' : 'Job model · ' + r.name)}</span>
+          <span class="pk-badge">${A.icon(r.ico, 'sm')}${A.esc(r.id === 'general' ? 'General assistant' : '' + r.name)}</span>
           <h2 id="pk-h">${A.esc(r.id === 'general' ? 'Quick tools' : r.name + ' tools')}</h2>
           <p>Pick a tool, type your numbers, and the answer appears instantly. No sign-up or formulas needed.</p>
         </div>
@@ -639,7 +637,7 @@
       A.state.artifacts.unshift({ name, kind: 'code', lang: 'markdown', meta: `${r.name} · ${tool.name}`, time: Date.now(), code: outText(), gen: true });
       A.save(); A.renderRecents(); A.toast(`Saved ${name} to Artifacts`, 'download'); A.log(`Saved ${name}`); return;
     }
-    if (k === 'pdf') { const t = outText(); const md = `# ${tool.name}\n\n${t.split('\n').slice(2).join('\n').replace(/^(Inputs|Results):$/gm, '## $1')}`; window.CodeFarmDocs ? window.CodeFarmDocs.save('pdf', md, `${tool.name} (${r.name})`).then((n) => A.toast(`Downloaded ${n}`, 'download')).catch((e) => A.toast(e.message, 'x')) : A.toast('PDF export is not available.', 'x'); return; }
+    if (k === 'pdf') { const t = outText(); const md = `# ${tool.name}\n\n${t.split('\n').slice(2).join('\n').replace(/^(Inputs|Results):$/gm, '## $1')}`; window.CerevikDocs ? window.CerevikDocs.save('pdf', md, `${tool.name} (${r.name})`).then((n) => A.toast(`Downloaded ${n}`, 'download')).catch((e) => A.toast(e.message, 'x')) : A.toast('PDF export is not available.', 'x'); return; }
     if (k === 'ask') {
       const msg = lastOut.o.ask || `Here are the results from my ${tool.name}. Check them, explain what they mean in plain language, and tell me what I should do next.\n\n${outText(true)}`;
       A.send(msg);
@@ -662,61 +660,41 @@
     if (/code|build|app|api|agent|software|developer|sql|json|regex|script|automation|system/.test(t)) return 'build';
     return byRole[c.role] || 'web';
   }
-  const APP = { report: ['X', 'Spreadsheet'], campaign: ['P', 'Presentation'], build: ['</>', 'Code'], web: ['W', 'Document'] };
-  function thumb(kind) {
-    if (kind === 'web') return `<div class="th th-web"><div class="tw-bar"><i></i><i></i><i></i><b></b><b></b></div><div class="tw-body"><div class="tw-copy"><i></i><i></i><i class="s"></i><span></span></div><img src="assets/img/mountains.webp" alt="" loading="lazy" decoding="async"></div></div>`;
-    if (kind === 'campaign') return `<div class="th th-camp"><img src="assets/img/product.webp" alt="" loading="lazy" decoding="async"><div class="tc-ui"><div class="tc-sq"><i></i><i></i><i></i></div><i class="l"></i><i class="l"></i><i class="l s"></i></div></div>`;
-    if (kind === 'build') return `<div class="th th-build"><img src="assets/img/cubes.webp" alt="" loading="lazy" decoding="async"><code>&lt;agent run="build"/&gt;</code></div>`;
-    return `<div class="th th-report"><svg viewBox="0 0 160 70" aria-hidden="true"><g class="bars"><rect x="6" y="52" width="9" height="14" rx="1.5"/><rect x="20" y="44" width="9" height="22" rx="1.5"/><rect x="34" y="36" width="9" height="30" rx="1.5"/><rect x="48" y="28" width="9" height="38" rx="1.5"/><rect x="62" y="18" width="9" height="48" rx="1.5"/></g><path class="axis" d="M2 66h76"/><circle class="donut-bg" cx="106" cy="36" r="17"/><circle class="donut" cx="106" cy="36" r="17" pathLength="100" stroke-dasharray="72 28" transform="rotate(-90 106 36)"/><g class="lines"><rect x="132" y="22" width="24" height="3" rx="1.5"/><rect x="132" y="30" width="18" height="3" rx="1.5"/><rect x="132" y="38" width="24" height="3" rx="1.5"/><rect x="132" y="46" width="14" height="3" rx="1.5"/></g></svg></div>`;
-  }
+  const KIND_ICO = { report: 'bars', campaign: 'megaphone', build: 'code', web: 'file' };
+  const icoOf = (c) => ({ image: 'image', code: 'code', doc: 'file' }[c.studio] || KIND_ICO[kindOf(c)]);
   function renderWork() {
     const list = A.state.convos.filter((c) => !c.archived && c.messages && c.messages.length).sort((a, b) => b.updated - a.updated);
-    const shown = list.slice(0, showAll ? 12 : 3);
+    const shown = list.slice(0, showAll ? 12 : 4);
     const btn = A.$('#proViewAll');
-    btn.hidden = list.length <= 3; btn.firstChild.textContent = showAll ? 'Show less' : 'View all';
+    btn.hidden = list.length <= 4; btn.firstChild.textContent = showAll ? 'Show less' : 'View all';
     btn.setAttribute('aria-expanded', String(showAll));
-    A.$('#proWork').innerHTML = shown.length ? shown.map((c) => {
-      const k = kindOf(c); const [ab, an] = APP[k]; const rr = c.role && roleById(c.role);
-      return `<article class="pw-card">
-        <div class="pw-thumb">${thumb(k)}${rr && rr.id !== 'general' ? `<span class="pw-role">${A.icon(rr.ico, 'sm')}${A.esc(rr.name)}</span>` : ''}</div>
-        <div class="pw-meta"><span class="pw-app a-${k}" title="${an}">${A.esc(ab)}</span>
-          <span class="pw-text"><button type="button" class="pw-open" data-convo="${c.id}">${c.pinned ? A.icon('pin', 'sm') : ''}${A.esc(c.title)}</button><small>Updated ${ago(c.updated)}</small></span>
-          <button type="button" class="pw-more" data-convo-menu="${c.id}" aria-label="Options for ${A.esc(c.title)}" aria-haspopup="menu">${A.icon('more')}</button></div>
-      </article>`;
-    }).join('') : `<div class="pw-empty">${A.icon('spark')}<div><b>Nothing to continue yet</b><small>Your chats appear here so you can pick up where you left off.</small></div></div>`;
+    A.$('#proWork').innerHTML = shown.length ? shown.map((c) => `<article class="pw-row"><span class="pw-ico">${A.icon(icoOf(c))}</span>
+        <span class="pw-text"><button type="button" class="pw-open" data-convo="${c.id}">${A.esc(c.title)}</button><small>${ago(c.updated)}</small></span>
+        <button type="button" class="pw-more" data-convo-menu="${c.id}" aria-label="Options for ${A.esc(c.title)}" aria-haspopup="menu">${A.icon('more')}</button></article>`).join('')
+      : `<div class="pw-empty"><b>Your chats will appear here</b><small>Start one above, then come back to it any time.</small></div>`;
   }
 
-  const SEC_NAMES = { projects: 'Projects', artifacts: 'Artifacts', code: 'Code', agents: 'Agents', scheduled: 'Scheduled', team: 'Team room' };
+  const SEC_NAMES = { projects: 'Projects', artifacts: 'Library', images: 'Images', code: 'Code' };
   function paintChrome() {
     const st = A.state; const c = A.current();
     const empty = st.section === 'chat' && !(c && c.messages.length);
-    const here = st.section !== 'chat' ? SEC_NAMES[st.section] || 'Workspace' : !empty ? c.title : mode === 'chat' ? 'New chat' : 'Overview';
+    const here = st.section !== 'chat' ? SEC_NAMES[st.section] || 'Workspace' : !empty ? c.title : mode === 'chat' ? 'New chat' : 'Home';
     A.$('#crumbHere').textContent = here;
     A.$('[data-pro-nav="overview"]').classList.toggle('active', empty && mode === 'overview');
     A.$('.new-chat').classList.toggle('on', empty && mode === 'chat');
     const n = A.$('[data-pro-count="artifacts"]'); n.textContent = st.artifacts.length || '';
     const nm = ((st.prefs && st.prefs.displayName) || '').trim();
-    A.$('#pfName').textContent = nm || 'Assistant';
-    A.$('#pfAvatar').textContent = nm ? nm.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : 'AI';
-    A.$('#pfPlan').textContent = A.$('#planName').textContent;
+    A.$('#pfName').textContent = nm || 'Admin';
+    A.$('#pfAvatar').textContent = nm ? nm.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() : 'A';
+    A.$('#pfPlan').textContent = A.isPreview() ? 'Preview' : 'Signed in';
   }
 
   /* ---------------- Menus ---------------- */
   function roleMenu(anchor) {
     const item = (r) => `<button class="pop-item role-item${r.id === roleId ? ' on' : ''}" data-pick="${r.id}" role="menuitemradio" aria-checked="${r.id === roleId}">${A.icon(r.ico)}<span><b>${A.esc(r.name)}</b></span>${r.id === roleId ? A.icon('check', 'chk') : ''}</button>`;
-    A.popover(anchor, `<div class="role-menu" role="menu" aria-label="Job model">${ROLES.map(item).join('')}<div class="pop-sep"></div>${item(GENERAL)}</div>`, (v) => setRole(v));
+    A.popover(anchor, `<div class="role-menu" role="menu" aria-label="Role">${ROLES.map(item).join('')}<div class="pop-sep"></div>${item(GENERAL)}</div>`, (v) => setRole(v));
     const pop = A.$('#popover');
     if (!pop.hidden) { const sel = A.$('.role-item.on', pop) || A.$('.role-item', pop); if (sel) sel.focus({ preventScroll: true }); }
-  }
-  function jobMenu(anchor) {
-    const r = role();
-    A.popover(anchor, `<div class="job-card"><p class="pop-title">Job model</p><h4>${A.icon(r.ico)}${A.esc(r.name)}</h4><p>${A.esc(r.tagline)}</p>
-      <ul>${r.skills.map((s) => `<li>${A.icon('check', 'sm')}${A.esc(s)}</li>`).join('')}</ul>
-      <p class="job-how">The AI answers as your ${A.esc(r.name.toLowerCase())}. The quick actions and tools on this page match the role.</p></div>
-      <div class="pop-sep"></div>
-      <button class="pop-item" data-pick="tools">${A.icon('calc')}<span><b>Open ${A.esc(r.name)} tools</b><small>${r.tools.map((t) => T[t].name).join(' · ')}</small></span></button>
-      <button class="pop-item" data-pick="change">${A.icon('sliders')}<span><b>Change role</b><small>10 job models</small></span></button>`,
-    (v) => { if (v === 'tools') scrollToKit(); else setTimeout(() => roleMenu(A.$('#roleBtn')), 0); });
   }
   function composeMenu(anchor) {
     const st = A.state;
@@ -724,35 +702,21 @@
     A.popover(anchor, `<p class="pop-title">Response mode</p>${MODES.map(([n, d, i]) => `<button class="pop-item" data-pick="mode:${n}">${A.icon(i)}<span><b>${n}</b><small>${d}</small></span>${st.mode === n ? A.icon('check', 'chk') : ''}</button>`).join('')}
       <div class="pop-sep"></div>
       <button class="pop-item" data-pick="voice">${A.icon('volume')}<span><b>Read replies aloud</b><small>${st.voice ? 'On' : 'Off'}</small></span>${st.voice ? A.icon('check', 'chk') : ''}</button>
-      <button class="pop-item" data-pick="auto">${A.icon('shield')}<span><b>Auto-approve</b><small>${st.auto ? 'On: acts without asking' : 'Off: asks before changing files'}</small></span>${st.auto ? A.icon('check', 'chk') : ''}</button>
       <div class="pop-sep"></div>
       <button class="pop-item" data-pick="settings">${A.icon('settings')}<span><b>All settings</b><small>Style, language, instructions</small></span></button>`,
     (v) => {
       if (v.startsWith('mode:')) { st.mode = v.slice(5); A.$('#modeName').textContent = st.mode; A.toast(`${st.mode} mode`); A.log(`Mode set to ${st.mode}`); }
       else if (v === 'voice') A.$('#voiceBtn').click();
-      else if (v === 'auto') A.$('#autoBtn').click();
       else if (v === 'settings') A.openSettings('model');
     });
   }
   function profileMenu(anchor) {
-    const nm = A.$('#pfName').textContent;
-    A.popover(anchor, `<div class="pf-head"><span class="pf-avatar">${A.esc(A.$('#pfAvatar').textContent)}</span><span><b>${A.esc(nm)}</b><small>${A.esc(A.$('#planName').textContent)}</small></span></div>
+    A.popover(anchor, `<button class="pop-item" data-pick="account">${A.icon('user')}<span><b>Admin settings</b><small>Name, AI, style and data</small></span></button>
+      <button class="pop-item" data-pick="tour">${A.icon('compass')}<span><b>Show me around</b><small>A quick walkthrough</small></span></button>
+      <button class="pop-item" data-pick="activity">${A.icon('terminal')}<span><b>Activity log</b><small>What happened in this session</small></span></button>
       <div class="pop-sep"></div>
-      <button class="pop-item" data-pick="account">${A.icon('user')}<span><b>Account</b><small>Name and preferences</small></span></button>
-      <button class="pop-item" data-pick="billing">${A.icon('card')}<span><b>Plans &amp; billing</b><small>Upgrade or manage your plan</small></span></button>
-      <button class="pop-item" data-pick="folder">${A.icon('folder')}<span><b>Open local folder</b><small>Let the agent read your files</small></span></button>
-      <button class="pop-item" data-pick="tour">${A.icon('compass')}<span><b>Guide &amp; tour</b><small>A quick walkthrough</small></span></button>
-      <button class="pop-item" data-pick="activity">${A.icon('terminal')}<span><b>Activity log</b><small>What the agent did</small></span></button>
-      <div class="pop-sep"></div>
-      <button class="pop-item" data-pick="skins">${A.icon('layers')}<span><b>Change interface</b><small>Glass, Clay, Cyber, Nebula, Gold, Matte</small></span></button>
-      <button class="pop-item" data-pick="studio">${A.icon('home')}<span><b>Interface studio</b><small>White label and logo kit</small></span></button>`,
-    (v) => {
-      if (v === 'account') A.openSettings('account'); else if (v === 'billing') A.openSettings('billing');
-      else if (v === 'folder') A.pickFolder(); else if (v === 'tour') A.startTour();
-      else if (v === 'activity') A.$('[data-action="activity"]').click();
-      else if (v === 'studio') location.hash = 'studio';
-      else if (v === 'skins') { A.openPalette(); const i = A.$('#palInput'); i.value = 'interface'; i.dispatchEvent(new Event('input')); }
-    });
+      <button class="pop-item" data-pick="out">${A.icon('out')}<span><b>${A.isPreview() ? 'Close the preview' : 'Sign out'}</b></span></button>`,
+    (v) => { if (v === 'account') A.openSettings('account'); else if (v === 'tour') A.startTour(); else if (v === 'activity') A.$('[data-action="activity"]').click(); else if (v === 'out') A.signOut(); });
   }
 
   function scrollToKit() {
@@ -768,7 +732,7 @@
     paintRole();
     if (changed || painted !== id) { renderTasks(!silent); renderKit(!silent); painted = id; }
     paintMode();
-    if (!silent && changed) { const r = role(); A.toast(r.id === 'general' ? 'General assistant · no job model' : `${r.name} job model · quick actions and tools updated`, r.ico); A.log(`Job model: ${r.name}`); }
+    if (!silent && changed) { const r = role(); A.toast(r.id === 'general' ? 'All-rounder: no fixed role' : `${r.name}: shortcuts and tools updated`, r.ico); A.log(`Job model: ${r.name}`); }
   }
 
   function fillPrompt(p) {
@@ -778,36 +742,29 @@
     A.$('.composer').classList.remove('nudge'); void ta.offsetWidth; A.$('.composer').classList.add('nudge');
   }
   const starters = () => {
-    const r = role(); const own = r.tasks.filter((t) => !t.tool).slice(0, 2);
-    return [
-      { ico: 'image', t: 'Create an image', p: 'Generate an image of [describe what you want to see]' },
-      { ico: 'file', t: 'Write a PDF or Word document', p: 'Write a [type of document, e.g. proposal or letter] about [topic] as a PDF and Word file.' },
-      { ico: 'search', t: 'Look up a person or topic', p: 'Who is [name of a public figure, company or topic]?' },
-      ...own.map((t) => ({ ico: t.ico, t: t.t, p: t.p })),
-    ];
+    return role().tasks.filter((t) => !t.tool);
   };
   function paintMode() {
     const chat = mode === 'chat'; const r = role();
     A.$('#chatView').classList.toggle('pro-newchat', chat);
-    A.$('.ph-pill').textContent = chat ? 'New chat' : 'Your AI workspace';
-    A.$('.ph-title').textContent = chat ? 'How can I help you today?' : 'What will you create today?';
-    A.$('.ph-sub').textContent = chat
-      ? (r.id === 'general' ? 'Ask anything, create an image, look something up, or get a PDF or Word document.' : `You're chatting with your ${r.name}. Ask anything, create an image, look something up, or get a PDF or Word document.`)
-      : `Think, build and get work done with ${A.state.brand.name}.`;
+    const nm = ((A.state.prefs && A.state.prefs.displayName) || '').trim().split(/\s+/)[0];
+    A.$('.ph-title').textContent = chat ? 'What are we making?' : `${A.greeting()}${nm ? `, ${nm}` : ''}`;
+    A.$('.ph-sub').textContent = r.id === 'general' ? 'Chat, make images, build with code or write a document.' : `You are working with your ${r.name}.`;
     A.$('#proStarters').innerHTML = chat ? starters().map((x, i) => `<button type="button" class="ps-chip" data-start="${i}">${A.icon(x.ico)}<span>${A.esc(x.t)}</span></button>`).join('') : '';
   }
 
   function openTask(i) {
     const t = role().tasks[i]; if (!t) return;
     if (t.tool) { activeTool[role().id] = t.tool; renderKit(true); scrollToKit(); setTimeout(() => { const f = A.$('#proKit .pk-form input, #proKit .pk-form select, #proKit .pk-form textarea'); if (f) f.focus({ preventScroll: true }); }, 350); return; }
-    fillPrompt(t.p);
+    useTask(t);
   }
+  function useTask(t) { A.setStudio(t.studio || 'chat'); fillPrompt(t.p); }
 
   /* ---------------- Events ---------------- */
   function bind() {
     A.$('#proTasks').addEventListener('click', (e) => { const b = e.target.closest('[data-task]'); if (b) openTask(+b.dataset.task); });
     A.$('#proViewAll').addEventListener('click', () => { showAll = !showAll; renderWork(); });
-    A.$('#proStarters').addEventListener('click', (e) => { const b = e.target.closest('[data-start]'); if (b) fillPrompt(starters()[+b.dataset.start].p); });
+    A.$('#proStarters').addEventListener('click', (e) => { const b = e.target.closest('[data-start]'); if (b) useTask(starters()[+b.dataset.start]); });
     const kit = A.$('#proKit');
     kit.addEventListener('click', (e) => {
       const tab = e.target.closest('[data-tool]'); if (tab) { activeTool[role().id] = tab.dataset.tool; renderKit(true); return; }
@@ -842,17 +799,17 @@
   }
 
   /* ---------------- Public API (used by app.js) ---------------- */
-  window.CodeFarmPro = {
+  window.CerevikPro = {
     init(api) {
       A = api;
       vals = A.store.get('pro:tools', {}) || {};
       Object.keys(vals).forEach((k) => { if (!T[k]) delete vals[k]; else vals[k] = Object.assign(defaults(k), vals[k]); });
-      const saved = A.store.get('role', 'accountant'); roleId = roleById(saved) ? saved : 'accountant';
+      const saved = A.store.get('role', 'general'); roleId = roleById(saved) ? saved : 'general';
       bind();
     },
     onView() {
       if (!A) return;
-      if (!isPro()) { A.$('#prompt').placeholder = 'How can I help you today?'; return; }
+      if (!isPro()) return;
       paintRole();
       if (painted !== roleId) { renderTasks(); renderKit(); painted = roleId; }
       renderWork(); paintMode(); paintChrome();
@@ -866,10 +823,10 @@
     },
     roleId: () => (isPro() ? roleId : undefined),
     roleName: () => (isPro() && roleId !== 'general' ? role().name : ''),
-    paletteItems: () => ALL.map((r) => ({ g: 'Job model', label: r.name, ico: r.ico, hint: r.id === roleId ? 'Current' : 'Switch role', run: () => { if (A.state.skin !== 'pro') location.hash = 'pro'; setTimeout(() => { A.newChat(); setRole(r.id); }, 30); } })),
+    paletteItems: () => ALL.map((r) => ({ g: 'Role', label: r.name, ico: r.ico, hint: r.id === roleId ? 'Current' : 'Switch role', run: () => { setTimeout(() => { A.newChat(); setRole(r.id); }, 30); } })),
     action(act, el) {
       if (!isPro()) return false;
-      const map = { 'role-menu': () => roleMenu(el), 'job-menu': () => jobMenu(el), 'compose-menu': () => composeMenu(el), 'profile-menu': () => profileMenu(el), overview: () => { toOverview = true; A.newChat(); A.$('#chatScroll').scrollTo({ top: 0 }); } };
+      const map = { 'role-menu': () => roleMenu(el), 'compose-menu': () => composeMenu(el), 'profile-menu': () => profileMenu(el), overview: () => { toOverview = true; A.newChat(); A.$('#chatScroll').scrollTo({ top: 0 }); } };
       if (!map[act]) return false; map[act](); return true;
     },
     roles: ALL, tools: T,

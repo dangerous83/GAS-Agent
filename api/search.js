@@ -2,10 +2,11 @@
 // Free, key-less lookups: Wikipedia (search + page summaries) and the
 // DuckDuckGo Instant Answer API. The chat uses these as cited sources.
 import { json } from './_llm.js';
+import { guard } from './_auth.js';
 
 export const config = { runtime: 'edge' };
 
-const UA = 'CodeFarm/1.0 (+https://github.com/dangerous83/GAS-Agent)';
+const UA = 'CerevikPro/1.0 (+https://github.com/dangerous83/GAS-Agent)';
 const strip = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
 async function getJSON(url, ms = 5000) {
@@ -55,6 +56,7 @@ export async function duckduckgo(q) {
 }
 
 export default async function handler(req) {
+  const no = await guard(req); if (no) return no;
   const u = new URL(req.url);
   const raw = u.searchParams.get('q') || '';
   const q = cleanQuery(raw) || raw.trim().slice(0, 160);
@@ -66,5 +68,5 @@ export default async function handler(req) {
     const key = (r.url || r.title).toLowerCase(); if (!r.url || seen.has(key)) continue;
     seen.add(key); results.push(r); if (results.length >= 6) break;
   }
-  return new Response(JSON.stringify({ query: q, results }), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=600' } });
+  return new Response(JSON.stringify({ query: q, results }), { headers: { 'content-type': 'application/json', 'cache-control': 'private, max-age=600' } });
 }

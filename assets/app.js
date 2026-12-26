@@ -1,4 +1,4 @@
-/* CodeFarm — white-label interface behavior (shared by all skins) */
+/* Cerevik Pro: app behavior */
 (() => {
   'use strict';
 
@@ -9,77 +9,48 @@
   const icon = (id, cls = '') => `<svg class="ico ${cls}"><use href="#i-${id}"/></svg>`;
   let reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* One-time move of data saved under the old "gas:" prefix to "codefarm:". */
+  /* Move data saved by earlier versions to the "cerevik:" prefix, leaving out their sample chats and files. */
   try {
-    const old = [];
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('gas:')) old.push(k); }
-    old.forEach((k) => {
-      const nk = 'codefarm:' + k.slice(4);
-      let v = localStorage.getItem(k);
-      if (k === 'gas:brand' && v && v.includes('"GAS Agent"')) v = v.replace('"GAS Agent"', '"CodeFarm"');
-      if (localStorage.getItem(nk) == null) localStorage.setItem(nk, v);
-      localStorage.removeItem(k);
+    ['gas:', 'codefarm:'].forEach((old) => {
+      Object.keys(localStorage).filter((k) => k.startsWith(old)).forEach((k) => {
+        const name = k.slice(old.length); const nk = 'cerevik:' + name; let v = localStorage.getItem(k);
+        if (!['brand', 'billing', 'skin', 'collapsed', 'role'].includes(name) && localStorage.getItem(nk) == null) {
+          if (name === 'convos') v = JSON.stringify(JSON.parse(v).filter((c) => !['c-website', 'c-campaign', 'c-report'].includes(c.id)));
+          if (name === 'projects') v = JSON.stringify(JSON.parse(v).filter((p) => !['p-q4', 'p-onboard', 'p-research'].includes(p.id)));
+          if (name === 'artifacts_v2') v = JSON.stringify(JSON.parse(v).filter((a) => a.gen));
+          localStorage.setItem(nk, v);
+        }
+        localStorage.removeItem(k);
+      });
     });
   } catch { /* storage unavailable */ }
 
   const store = {
-    get(k, d) { try { const v = localStorage.getItem('codefarm:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem('codefarm:' + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
+    get(k, d) { try { const v = localStorage.getItem('cerevik:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('cerevik:' + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
   };
 
-  const SKINS = {
-    pro: { name: 'Pro', label: 'AI workspace · Navy' },
-    glass: { name: 'Glass', label: 'Glassmorphism' },
-    clay: { name: 'Clay', label: 'Claymorphism' },
-    cyber: { name: 'Cyber', label: 'Cybersecurity' },
-    nebula: { name: 'Nebula', label: 'AI purple' },
-    gold: { name: 'Gold', label: 'Quiet luxury' },
-    matte: { name: 'Matte', label: 'Matte black · Red' },
-  };
-  const DEFAULT_BRAND = { name: 'CodeFarm', tagline: 'Assistant' };
+  const DEFAULT_BRAND = { name: 'Cerevik Pro', tagline: 'AI workspace' };
 
   const PROVIDERS = [
     { id: 'openrouter', name: 'OpenRouter', sub: 'Many models, one key', type: 'key', model: 'openrouter/auto' },
-    { id: 'openai', name: 'OpenAI', sub: 'API key', type: 'key', model: 'gpt-4o' },
-    { id: 'anthropic', name: 'Anthropic', sub: 'API key', type: 'key', model: 'claude-sonnet-5-5' },
-    { id: 'gemini', name: 'Gemini', sub: 'Google AI Studio key', type: 'key', model: 'gemini-2.5-pro' },
+    { id: 'openai', name: 'OpenAI', sub: 'API key', type: 'key', model: 'gpt-6.3-astra' },
+    { id: 'anthropic', name: 'Anthropic', sub: 'API key', type: 'key', model: 'claude-sonnet-5-6' },
+    { id: 'gemini', name: 'Gemini', sub: 'Google AI Studio key', type: 'key', model: 'gemini-4-hydrogen' },
     { id: 'lmstudio', name: 'LM Studio', sub: 'Local model', type: 'local', url: 'http://localhost:1234/v1', model: 'local-model' },
     { id: 'ollama', name: 'Ollama', sub: 'Local model', type: 'local', url: 'http://localhost:11434', model: 'llama3.1' },
   ];
 
   /* ---------------- State ---------------- */
   const now = () => Date.now();
-  const seedConvos = () => [{
-    id: 'c-website', title: 'Website proposal', updated: now() - 2 * 3600e3, role: 'marketing',
-    messages: [
-      { role: 'user', text: 'Draft a website redesign proposal for a mountain resort client.' },
-      { role: 'ai', html: '<p>Here is the proposal outline. I kept it to one page so the client can approve it quickly.</p><ul><li><strong>Goal:</strong> double direct bookings within 6 months</li><li><strong>Scope:</strong> new home page, booking flow, room pages and a seasonal offers hub</li><li><strong>Timeline:</strong> 8 weeks in four 2-week sprints</li><li><strong>Budget:</strong> ₱480,000, paid 40 / 40 / 20</li></ul><p>Want me to turn this into a Word document with a cover page?</p>' },
-    ],
-  }, {
-    id: 'c-campaign', title: 'Campaign ideas', updated: now() - 26 * 3600e3, role: 'marketing',
-    messages: [
-      { role: 'user', text: 'Give me campaign ideas for our new olive-oil skincare line.' },
-      { role: 'ai', html: '<p>Three directions, each with a hook and the channels that fit it:</p><ol><li><strong>“Mediterranean morning”</strong>: slow, sunlit product films for Reels and TikTok</li><li><strong>Ingredient transparency</strong>: farm-to-bottle story with the grower, for YouTube and email</li><li><strong>7-day glow challenge</strong>: creator partnerships with a discount code per creator</li></ol><p>I can build the content calendar and budget split next.</p>' },
-    ],
-  }, {
-    id: 'c-report', title: 'Monthly report', updated: now() - 30 * 3600e3, role: 'finance',
-    messages: [
-      { role: 'user', text: 'Summarize this month: revenue ₱2.4M, expenses ₱1.7M, last month revenue ₱2.1M.' },
-      { role: 'ai', html: '<p><strong>October at a glance</strong></p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Metric</th><th>October</th><th>Change</th></tr></thead><tbody><tr><td>Revenue</td><td>₱2,400,000</td><td>+14.3%</td></tr><tr><td>Expenses</td><td>₱1,700,000</td><td>n/a</td></tr><tr><td>Net income</td><td>₱700,000</td><td>29.2% margin</td></tr></tbody></table></div><p>Revenue grew faster than costs. Next step: break expenses down by category to find the biggest driver.</p>' },
-    ],
-  }];
-
   const state = {
     brand: Object.assign({}, DEFAULT_BRAND, store.get('brand', {})),
     model: store.get('model', null),
-    convos: store.get('convos', null) || seedConvos(),
-    artifacts: store.get('artifacts_v2', null) || [
-      { name: 'Board update.docx', kind: 'docx', meta: 'Word document · 2 pages', time: now() - 86400e3 * 2 },
-      { name: 'Hiring plan.xlsx', kind: 'xlsx', meta: 'Spreadsheet · 3 sheets', time: now() - 86400e3 * 5 },
-      { name: 'Product one-pager.pdf', kind: 'pdf', meta: 'PDF · 1 page', time: now() - 86400e3 * 9 },
-      { name: 'Launch banner.png', kind: 'png', meta: 'Image · 4 variations · 1600 × 1000', time: now() - 86400e3 * 12, media: { kind: 'image', prompt: 'neon city skyline launch banner at night', seed: 314159 } },
-      { name: 'Product teaser.webm', kind: 'webm', meta: 'Video · 6 s · 1280 × 720', time: now() - 86400e3 * 14, media: { kind: 'video', prompt: 'abstract purple AI flow', seed: 271828 } },
-    ],
+    convos: store.get('convos', null) || [],
+    artifacts: store.get('artifacts_v2', null) || [],
+    studio: 'chat',
+    engine: store.get('engine', null),
+    shot: Object.assign({ shape: 'landscape', n: 2, look: 'Any' }, store.get('shot', {})),
     current: null,
     skin: null,
     section: 'chat',
@@ -102,32 +73,29 @@
 
   /* ---------------- Logo ---------------- */
   let logoN = 0;
+  // Three petals meeting at one point.
+  const PETALS = ['M37 34C31 33 21 30 11 25C5 22 3 17 6 12C9 7 15 7 20 11C27 17 33 26 37 34Z', 'M39 33C35 27 34 18 38 10C41 4 47 1 52 4C57 7 57 13 54 19C50 26 45 31 39 33Z', 'M38 36C40 43 38 52 32 58C27 63 20 62 17 57C14 52 16 47 21 43C26 39 32 37 38 36Z'];
   function logoSVG(size) {
-    const id = 'cfg' + (++logoN);
-    return `<svg class="logo-svg" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
-      <defs><linearGradient id="${id}" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
-        <stop offset="0" style="stop-color:var(--logo-a)"/><stop offset="1" style="stop-color:var(--logo-b)"/></linearGradient></defs>
-      <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#${id})"/>
-      <rect class="logo-edge" x="2.75" y="2.75" width="58.5" height="58.5" rx="16.4" fill="none"/>
-      <path class="logo-ink" d="M41.6 22.5A15 15 0 1 0 41.6 45.5" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle class="logo-dot" cx="32" cy="34" r="4"/>
-      <circle class="logo-orbit" cx="49.5" cy="14.5" r="3.3"/>
-    </svg>`;
+    const id = 'cv' + (++logoN);
+    return `<svg class="logo-svg" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><defs>
+      <linearGradient id="${id}a" x1="6" y1="10" x2="38" y2="36" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a8f5df"/><stop offset="1" stop-color="#1c8f72"/></linearGradient>
+      <linearGradient id="${id}b" x1="52" y1="4" x2="38" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c4fbec"/><stop offset="1" stop-color="#3cc9a6"/></linearGradient>
+      <linearGradient id="${id}c" x1="38" y1="36" x2="20" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#17705a"/><stop offset="1" stop-color="#6ee9cb"/></linearGradient></defs>
+      ${PETALS.map((d, i) => `<path class="petal p${i + 1}" d="${d}" fill="url(#${id}${'abc'[i]})"/>`).join('')}</svg>`;
   }
-  const STANDALONE_LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256"><defs><linearGradient id="g" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3A6BFF"/><stop offset="1" stop-color="#18C7B8"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="17" fill="url(#g)"/><rect x="2.75" y="2.75" width="58.5" height="58.5" rx="16.4" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.5"/><path d="M41.6 22.5A15 15 0 1 0 41.6 45.5" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="34" r="4" fill="#fff"/><circle cx="49.5" cy="14.5" r="3.3" fill="#fff"/></svg>`;
 
   function paintLogos(root = document) {
     $$('[data-logo]', root).forEach((el) => { if (!el.firstElementChild) el.innerHTML = logoSVG(el.dataset.logo || 32); });
   }
 
   /* ---------------- Brand (white label) ---------------- */
-  window.CodeFarmBrand = () => state.brand.name;
+  window.CerevikBrand = () => state.brand.name;
   function applyBrand() {
     const { name, tagline } = state.brand;
     $$('[data-brand="name"]').forEach((el) => { el.textContent = name; });
     $$('[data-brand="tagline"]').forEach((el) => { el.textContent = tagline; });
     $$('[data-brand="slug"]').forEach((el) => { el.textContent = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'agent'; });
-    document.title = state.skin ? `${name} · ${SKINS[state.skin].name}` : `${name} Studio`;
+    document.title = name;
   }
 
   /* ---------------- Toasts & log ---------------- */
@@ -417,21 +385,54 @@
       setTimeout(() => URL.revokeObjectURL(u), 4000); toast(`Downloading ${name}`, 'download');
     } catch { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); }
   }
+  /* Finished OpenAI images are kept in this browser, so opening a chat again never pays for them twice. */
+  const shots = new Map(); const fresh = new Set();
+  const idb = (mode, fn) => new Promise((ok) => {
+    try {
+      const o = indexedDB.open('cerevik', 1);
+      o.onupgradeneeded = () => o.result.createObjectStore('images');
+      o.onerror = () => ok(null);
+      o.onsuccess = () => { try { const q = fn(o.result.transaction('images', mode).objectStore('images')); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } };
+    } catch { ok(null); }
+  });
+  const LOOKS = { Any: '', Photo: 'Realistic photograph, natural light, sharp detail.', '3D': 'Polished 3D render, soft studio lighting.', Illustration: 'Modern flat vector illustration, clean shapes.', Cinematic: 'Cinematic film still, dramatic lighting, shallow depth of field.', Logo: 'Simple flat logo mark, centered on a plain background, no mockup.' };
+  const SHAPES = { landscape: [960, 640, '3:2'], square: [832, 832, '1:1'], portrait: [640, 960, '2:3'] };
+  const fullPrompt = (spec) => [spec.prompt, LOOKS[spec.look]].filter(Boolean).join('. ');
+  const shotKey = (spec, i) => `${spec.seed}-${i}`;
+  async function getImage(spec, i) {
+    const k = shotKey(spec, i);
+    if (shots.has(k)) return shots.get(k);
+    if (spec.via !== 'openai') return aiImageURL(fullPrompt(spec), variationSeed(spec, i), ...(spec.shape ? SHAPES[spec.shape] : [960, 600]).slice(0, 2));
+    const run = (async () => {
+      const kept = await idb('readonly', (st) => st.get(k)); if (kept) return kept;
+      if (!fresh.has(spec.seed)) throw new Error('This image is not saved in this browser.');
+      const res = await fetch('/api/image', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: fullPrompt(spec), shape: spec.shape }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j.image) throw new Error(j.error || 'The image could not be made.');
+      idb('readwrite', (st) => st.put(j.image, k));
+      return j.image;
+    })();
+    shots.set(k, run); run.catch(() => shots.delete(k));
+    return run;
+  }
   function mountImages(el, spec) {
     el.className = 'gen-wrap';
-    const grid = document.createElement('div'); grid.className = 'gen-grid';
-    for (let i = 0; i < 4; i++) {
+    const n = spec.n || 4; const [sw, sh] = spec.shape ? SHAPES[spec.shape] : [640, 400];
+    const grid = document.createElement('div'); grid.className = `gen-grid n${n} ${spec.shape || ''}`;
+    for (let i = 0; i < n; i++) {
       const fig = document.createElement('figure'); fig.tabIndex = 0; fig.setAttribute('role', 'button'); fig.setAttribute('aria-label', `Open variation ${i + 1}`);
-      const ph = canvasFor({ prompt: spec.prompt, seed: variationSeed(spec, i) }, 640, 400); fig.append(ph);
+      const ph = canvasFor({ prompt: spec.prompt, seed: variationSeed(spec, i) }, sw, sh); fig.append(ph);
+      const cap = document.createElement('figcaption'); cap.textContent = `Version ${i + 1}`;
       if (AI_MEDIA) {
         fig.classList.add('loading');
         const img = new Image(); img.alt = `${Gen.title(spec.prompt, 120)}, variation ${i + 1}`; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
-        const stop = setTimeout(() => { img.src = ''; fig.classList.remove('loading'); }, 60000);
-        img.onload = () => { clearTimeout(stop); ph.replaceWith(img); fig.classList.remove('loading'); fig.dataset.ai = '1'; };
-        img.onerror = () => { clearTimeout(stop); fig.classList.remove('loading'); };
-        img.src = aiImageURL(spec.prompt, variationSeed(spec, i), 960, 600);
+        const fail = (why) => { clearTimeout(stop); if (fig.dataset.ai) return; fig.classList.remove('loading'); cap.textContent = `Placeholder: ${why}`; cap.classList.add('warn'); };
+        const stop = setTimeout(() => fail('the image service took too long.'), 180000);
+        img.onload = () => { clearTimeout(stop); ph.replaceWith(img); fig.classList.remove('loading'); fig.dataset.ai = '1'; cap.textContent = `Version ${i + 1}`; cap.classList.remove('warn'); };
+        img.onerror = () => fail('the image service did not answer.');
+        getImage(spec, i).then((u) => { img.src = u; }, (e) => fail(e.message));
       }
-      const cap = document.createElement('figcaption'); cap.textContent = `V${i + 1}`; fig.append(cap);
+      fig.append(cap);
       const open = () => openLightbox(Object.assign({}, spec, { variant: i }));
       fig.addEventListener('click', open);
       fig.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
@@ -502,6 +503,7 @@
   }
 
   function openLightbox(spec) {
+    dock(false);
     const stage = $('#lbStage'); const name = Gen.title(spec.prompt);
     $('#lb-h').textContent = name;
     let cv = null, aiImg = null;
@@ -510,304 +512,37 @@
       const holder = document.createElement('div'); stage.replaceChildren(holder);
       mountVideo(holder, spec, { w: 1280, h: 720 });
     } else {
-      const v = spec.variant || 0;
-      $('#lbMeta').textContent = `Image · variation ${v + 1} of 4 · 1600 × 1000 · seed ${variationSeed(spec, v)}`;
-      cv = canvasFor({ prompt: spec.prompt, seed: variationSeed(spec, v) }, 1600, 1000);
+      const v = spec.variant || 0, n = spec.n || 4; const [sw, sh] = spec.shape ? SHAPES[spec.shape] : [960, 600];
+      $('#lbMeta').textContent = `Version ${v + 1} of ${n} · placeholder drawing`;
+      cv = canvasFor({ prompt: spec.prompt, seed: variationSeed(spec, v) }, sw, sh);
       stage.replaceChildren(cv);
       if (AI_MEDIA) {
         const img = new Image(); img.className = 'lb-img'; img.alt = name; img.referrerPolicy = 'no-referrer';
-        img.onload = () => { if (stage.contains(cv)) { stage.replaceChildren(img); aiImg = img; $('#lbMeta').textContent = `AI image · variation ${v + 1} of 4 · 1600 × 1000 · Flux`; } };
-        img.src = aiImageURL(spec.prompt, variationSeed(spec, v), 1600, 1000);
+        img.onload = () => { if (stage.contains(cv)) { stage.replaceChildren(img); aiImg = img; $('#lbMeta').textContent = `Version ${v + 1} of ${n} · ${spec.via === 'openai' ? 'OpenAI' : 'free image service'}`; } };
+        getImage(spec, v).then((u) => { img.src = u; }, () => {});
       }
     }
     const acts = $('#lbActions'); acts.innerHTML = '';
     const mk = (label, ico, fn, primary) => { const b = document.createElement('button'); b.type = 'button'; b.className = primary ? 'btn-primary' : 'btn-ghost'; b.innerHTML = icon(ico) + esc(label); b.onclick = fn; acts.append(b); };
     if (spec.kind !== 'video') {
-      mk('Previous', 'left', () => openLightbox(Object.assign({}, spec, { variant: ((spec.variant || 0) + 3) % 4 })));
-      mk('Next', 'right', () => openLightbox(Object.assign({}, spec, { variant: ((spec.variant || 0) + 1) % 4 })));
-      mk('Download', 'download', () => (aiImg ? downloadURL(aiImg.src, `${name} v${(spec.variant || 0) + 1}.jpg`) : downloadCanvas(cv, `${name} v${(spec.variant || 0) + 1}.png`)), true);
+      if ((spec.n || 4) > 1) mk('Previous', 'left', () => openLightbox(Object.assign({}, spec, { variant: ((spec.variant || 0) + (spec.n || 4) - 1) % (spec.n || 4) })));
+      if ((spec.n || 4) > 1) mk('Next', 'right', () => openLightbox(Object.assign({}, spec, { variant: ((spec.variant || 0) + 1) % (spec.n || 4) })));
+      mk('Download', 'download', () => (aiImg ? downloadURL(aiImg.src, `${name} v${(spec.variant || 0) + 1}.${spec.via === 'openai' ? 'png' : 'jpg'}`) : downloadCanvas(cv, `${name} v${(spec.variant || 0) + 1}.png`)), true);
     } else {
       mk('Download WebM', 'download', () => $('#lbStage .pl-dl').click(), true);
     }
     if ($('#lightbox').hidden) openModal('lightbox');
   }
 
-  /* ---------------- Nebula: interactive neural core ----------------
-     343 neurons morph between four shapes (Reason = sphere, Create = double
-     helix, Analyze = lattice cube, Remember = torus). Links form between
-     nearby neurons; signals travel along links. Click to pulse, drag to spin,
-     hover to light neurons, type in the composer to make it "listen". */
-  const Core = (() => {
-    const TAU = Math.PI * 2, N = 343;
-    const MODES = {
-      reason: { label: 'Reasoning', link: .25, thought: 'I break a problem into steps, weigh the options and explain my thinking.', prompt: "Draft a one-page summary of a topic I'm working on and save it as a Word document." },
-      create: { label: 'Creating', link: .27, thought: 'I turn a prompt into images and short videos you can view and download.', prompt: 'Generate an image of a futuristic city at sunset.' },
-      analyze: { label: 'Analyzing', link: .27, thought: 'I organise numbers into tables, trackers and clear summaries.', prompt: 'Build a simple Excel tracker for my top priorities this quarter.' },
-      remember: { label: 'Remembering', link: .3, thought: 'I read the files in your workspace and keep context across chats.', prompt: "Look at the files in my workspace folder and tell me what's there." },
-    };
-    const INSIGHTS = [
-      (l, ms) => `Pulse sent across ${l.toLocaleString()} links in ${ms} ms.`,
-      () => 'Signal received. Re-ranking what I know about your workspace.',
-      () => 'Pattern found: three of your recent requests were about planning.',
-      (l) => `${Math.round(l / 3.1).toLocaleString()} pathways lit. Context window refreshed.`,
-      () => 'Thinking in parallel: summarising, checking facts, drafting.',
-    ];
-    const shapes = {};
-    const P = new Float32Array(N * 3), V = new Float32Array(N * 3);
-    const SX = new Float32Array(N), SY = new Float32Array(N), SZ = new Float32Array(N), SS = new Float32Array(N);
-    let cv, ctx, W = 0, H = 0, dpr = 1, mode = 'reason', thr = .25;
-    let ry = 0, rx = -.32, vy = .0042, tilt = 0, pointer = null, drag = null, energy = .25, listenT = 0, insightI = 0;
-    let pulses = [], waves = [], links = new Int16Array(0), linkCount = 0, frameN = 0, started = false;
-
-    function build() {
-      const sp = [], hx = [], cu = [], to = [];
-      for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963; sp.push(Math.cos(th) * r, y, Math.sin(th) * r); }
-      const M = Math.ceil(N / 3);
-      for (let i = 0; i < N; i++) {
-        const k = Math.floor(i / 3), t = k / M, a = t * Math.PI * 5.2, y = (t * 2 - 1) * 1.15;
-        const A = [Math.cos(a) * .58, y, Math.sin(a) * .58], B = [Math.cos(a + Math.PI) * .58, y, Math.sin(a + Math.PI) * .58];
-        const kind = i % 3;
-        if (kind === 0) hx.push(...A); else if (kind === 1) hx.push(...B);
-        else { const f = (k % 4 === 0) ? ((i * .618) % 1) : -1; if (f >= 0) hx.push(A[0] + (B[0] - A[0]) * f, y, A[2] + (B[2] - A[2]) * f); else hx.push(A[0] * .92, y + .02, A[2] * .92); }
-      }
-      for (let x = 0; x < 7; x++) for (let y = 0; y < 7; y++) for (let z = 0; z < 7; z++) cu.push((x / 6 * 2 - 1) * .74, (y / 6 * 2 - 1) * .74, (z / 6 * 2 - 1) * .74);
-      for (let i = 0; i < N; i++) { const u = (i % 49) / 49 * TAU, v = Math.floor(i / 49) / 7 * TAU, R = .76, r = .3; to.push((R + r * Math.cos(v)) * Math.cos(u), r * Math.sin(v), (R + r * Math.cos(v)) * Math.sin(u)); }
-      shapes.reason = Float32Array.from(sp); shapes.create = Float32Array.from(hx); shapes.analyze = Float32Array.from(cu); shapes.remember = Float32Array.from(to);
-      P.set(shapes.reason);
-      for (let i = 0; i < N * 3; i++) P[i] *= .02;
-    }
-    const active = () => cv && document.body.dataset.skin === 'nebula' && !document.hidden && cv.offsetParent !== null;
-
-    function resize() {
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
-      if (w !== W || h !== H) { W = cv.width = w; H = cv.height = h; }
-    }
-    function setText(id, t) { const el = document.getElementById(id); if (el && el.textContent !== t) el.textContent = t; }
-
-    function pulseAt(px, py, strength = 1) {
-      energy = Math.min(1.4, energy + .9 * strength);
-      waves.push({ x: px, y: py, r: 0, a: .9 });
-      for (let i = 0; i < N; i++) {
-        const k = (.18 + Math.random() * .22) * strength;
-        V[i * 3] += P[i * 3] * k; V[i * 3 + 1] += P[i * 3 + 1] * k; V[i * 3 + 2] += P[i * 3 + 2] * k;
-      }
-      const near = []; for (let i = 0; i < N; i++) near.push([Math.hypot(SX[i] - px, SY[i] - py), i]);
-      near.sort((a, b) => a[0] - b[0]);
-      for (let n = 0; n < 26 && linkCount; n++) spawnFrom(near[n % 8][1]);
-    }
-    function spawnFrom(node) {
-      for (let tries = 0; tries < 30; tries++) {
-        const l = Math.floor(Math.random() * linkCount), a = links[l * 2], b = links[l * 2 + 1];
-        if (node == null || a === node || b === node) { pulses.push({ a: node === b ? b : a, b: node === b ? a : b, t: 0, s: .025 + Math.random() * .035, hops: 3 + Math.floor(Math.random() * 4) }); return; }
-      }
-      const l = Math.floor(Math.random() * linkCount); pulses.push({ a: links[l * 2], b: links[l * 2 + 1], t: 0, s: .03, hops: 2 });
-    }
-    function nextFrom(node, prev) {
-      const cand = [];
-      for (let l = 0; l < linkCount && cand.length < 8; l++) {
-        const a = links[l * 2], b = links[l * 2 + 1];
-        if (a === node && b !== prev) cand.push(b); else if (b === node && a !== prev) cand.push(a);
-      }
-      return cand.length ? cand[Math.floor(Math.random() * cand.length)] : -1;
-    }
-
-    function frame() {
-      requestAnimationFrame(frame);
-      if (!active()) return;
-      resize(); frameN++;
-      const T = shapes[mode];
-      const ease = .065;
-      for (let i = 0; i < N * 3; i++) { P[i] += (T[i] - P[i]) * ease + V[i]; V[i] *= .86; }
-      thr += (MODES[mode].link - thr) * .05;
-      if (!drag) { const base = reduced ? 0 : .0042 + energy * .01; vy += (base - vy) * .03; }
-      ry += vy;
-      rx += ((-.32 + tilt) - rx) * .04;
-      energy *= .985; if (listenT > 0) listenT--;
-
-      const cx = W / 2, cy = H / 2 + 4 * dpr, R = Math.min(W, H) * .36;
-      const cyR = Math.cos(ry), syR = Math.sin(ry), cxR = Math.cos(rx), sxR = Math.sin(rx);
-      for (let i = 0; i < N; i++) {
-        const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
-        const x1 = x * cyR - z * syR, z1 = x * syR + z * cyR;
-        const y2 = y * cxR - z1 * sxR, z2 = y * sxR + z1 * cxR;
-        const s = 2.8 / (2.8 + z2);
-        SX[i] = cx + x1 * R * s; SY[i] = cy + y2 * R * s; SZ[i] = z2; SS[i] = s;
-      }
-      // links
-      const t2 = thr * thr; let lc = 0;
-      if (links.length < 6000 * 2) links = new Int16Array(6000 * 2);
-      for (let i = 0; i < N && lc < 6000; i++) {
-        const xi = P[i * 3], yi = P[i * 3 + 1], zi = P[i * 3 + 2];
-        for (let j = i + 1; j < N; j++) {
-          const dx = P[j * 3] - xi; if (dx > thr || dx < -thr) continue;
-          const dy = P[j * 3 + 1] - yi, dz = P[j * 3 + 2] - zi;
-          if (dx * dx + dy * dy + dz * dz < t2) { links[lc * 2] = i; links[lc * 2 + 1] = j; lc++; if (lc >= 6000) break; }
-        }
-      }
-      linkCount = lc;
-
-      ctx.clearRect(0, 0, W, H);
-      // core glow
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.5);
-      g.addColorStop(0, `rgba(192,38,211,${.18 + energy * .2})`); g.addColorStop(.45, `rgba(124,58,237,${.08 + energy * .08})`); g.addColorStop(1, 'rgba(124,58,237,0)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
-      // links in 3 depth buckets
-      const cols = ['124,58,237', '168,85,247', '240,171,252'];
-      for (let bkt = 0; bkt < 3; bkt++) {
-        ctx.beginPath();
-        for (let l = 0; l < lc; l++) {
-          const a = links[l * 2], b = links[l * 2 + 1]; const z = (SZ[a] + SZ[b]) / 2;
-          const k = z > .35 ? 0 : z > -.35 ? 1 : 2; if (k !== bkt) continue;
-          ctx.moveTo(SX[a], SY[a]); ctx.lineTo(SX[b], SY[b]);
-        }
-        ctx.strokeStyle = `rgba(${cols[bkt]},${[.16, .26, .42][bkt] + energy * .25})`;
-        ctx.lineWidth = [.6, .8, 1.1][bkt] * dpr; ctx.stroke();
-      }
-      // neurons
-      ctx.globalCompositeOperation = 'lighter';
-      const pr = pointer ? 80 * dpr : 0;
-      for (let i = 0; i < N; i++) {
-        let r = (.8 + SS[i] * 1.3) * dpr, a = .35 + (1 - (SZ[i] + 1) / 2) * .6;
-        if (pointer) { const d = Math.hypot(SX[i] - pointer.x, SY[i] - pointer.y); if (d < pr) { const k = 1 - d / pr; r += k * 3 * dpr; a = Math.min(1, a + k); ctx.fillStyle = `rgba(240,171,252,${k * .25})`; ctx.beginPath(); ctx.arc(SX[i], SY[i], r * 3, 0, TAU); ctx.fill(); } }
-        ctx.fillStyle = SZ[i] < -.3 ? `rgba(250,232,255,${a})` : SZ[i] < .3 ? `rgba(216,180,254,${a})` : `rgba(139,92,246,${a})`;
-        ctx.beginPath(); ctx.arc(SX[i], SY[i], r, 0, TAU); ctx.fill();
-      }
-      // signals
-      const want = (reduced ? 2 : 10) + Math.round(energy * 40) + (listenT > 0 ? 18 : 0);
-      while (pulses.length < want && lc) spawnFrom(null);
-      const keep = [];
-      for (const p of pulses) {
-        p.t += p.s * (1 + energy);
-        if (p.t >= 1) { if (p.hops > 0) { const n = nextFrom(p.b, p.a); if (n >= 0) { keep.push({ a: p.b, b: n, t: 0, s: p.s, hops: p.hops - 1 }); } } continue; }
-        const x = SX[p.a] + (SX[p.b] - SX[p.a]) * p.t, y = SY[p.a] + (SY[p.b] - SY[p.a]) * p.t;
-        const rg = ctx.createRadialGradient(x, y, 0, x, y, 7 * dpr);
-        rg.addColorStop(0, 'rgba(255,255,255,.95)'); rg.addColorStop(.3, 'rgba(244,114,182,.7)'); rg.addColorStop(1, 'rgba(244,114,182,0)');
-        ctx.fillStyle = rg; ctx.fillRect(x - 7 * dpr, y - 7 * dpr, 14 * dpr, 14 * dpr);
-        keep.push(p);
-      }
-      pulses = keep.slice(0, 160);
-      ctx.globalCompositeOperation = 'source-over';
-      // shockwaves
-      waves = waves.filter((w) => w.a > .02);
-      for (const w of waves) {
-        w.r += 7 * dpr; w.a *= .94;
-        ctx.strokeStyle = `rgba(240,171,252,${w.a})`; ctx.lineWidth = 1.5 * dpr;
-        ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, TAU); ctx.stroke();
-      }
-      if (frameN % 12 === 0) {
-        setText('coreStats', `${N} neurons · ${lc.toLocaleString()} links · ${pulses.length} signals`);
-        setText('coreState', listenT > 0 ? 'Listening' : MODES[mode].label);
-      }
-    }
-
-    function setMode(m) {
-      if (!MODES[m]) return;
-      mode = m; energy = Math.min(1.4, energy + .5);
-      waves.push({ x: W / 2, y: H / 2, r: 0, a: .7 });
-      $$('.core-mode').forEach((b) => b.classList.toggle('active', b.dataset.core === m));
-      setText('coreThought', MODES[m].thought);
-      setText('coreState', MODES[m].label);
-    }
-    function think() {
-      const ms = 18 + Math.floor(Math.random() * 30);
-      setText('coreThought', INSIGHTS[insightI++ % INSIGHTS.length](linkCount, ms));
-    }
-    function init() {
-      if (started) return; started = true;
-      cv = $('#coreCanvas'); if (!cv) return;
-      ctx = cv.getContext('2d'); build();
-      const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * dpr, y: (e.clientY - r.top) * dpr }; };
-      cv.addEventListener('pointermove', (e) => {
-        pointer = pos(e);
-        const r = cv.getBoundingClientRect(); tilt = ((e.clientY - r.top) / r.height - .5) * .5;
-        if (drag) {
-          const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-          if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-          ry += (e.clientX - drag.lx) * .01; tilt += (e.clientY - drag.ly) * .004; vy = (e.clientX - drag.lx) * .002;
-          drag.lx = e.clientX; drag.ly = e.clientY;
-        }
-      });
-      cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch { /* ignore */ } });
-      cv.addEventListener('pointerup', (e) => {
-        if (drag && !drag.moved) { const p = pos(e); pulseAt(p.x, p.y); think(); }
-        drag = null; $('#coreHint').style.opacity = '0';
-      });
-      cv.addEventListener('pointerleave', () => { pointer = null; tilt = 0; });
-      cv.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pulseAt(W / 2, H / 2); think(); } });
-      $$('.core-mode').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.core)));
-      $('#coreTry').addEventListener('click', () => send(MODES[mode].prompt));
-      requestAnimationFrame(frame);
-    }
-    function listen() { if (!started) return; listenT = 50; energy = Math.min(1.2, energy + .05); }
-    return { init, listen };
-  })();
-
-  /* ---------------- Matte: slow red light trails ----------------
-     Thin ribbons drift across the lower part of the screen; a red light
-     travels along each one with a fading tail, like long-exposure tail-lights. */
-  const Trails = (() => {
-    const TAU = Math.PI * 2;
-    let cv, ctx, W = 0, H = 0, dpr = 1, started = false, t0 = 0;
-    const R = [];
-    function init() {
-      if (started) return; started = true;
-      cv = $('#matteTrails'); if (!cv) return; ctx = cv.getContext('2d');
-      for (let i = 0; i < 7; i++) {
-        const low = true;
-        R.push({ by: low ? .62 + i * .05 : .12 + (i - 7) * .08, a1: 18 + Math.random() * 34, f1: .6 + Math.random() * .9, p1: Math.random() * TAU, s1: .05 + Math.random() * .08,
-          a2: 6 + Math.random() * 14, f2: 1.6 + Math.random() * 1.6, p2: Math.random() * TAU, s2: .04 + Math.random() * .06,
-          alpha: low ? .07 + Math.random() * .09 : .04, speed: .055 + Math.random() * .06, off: Math.random(), w: low ? 1 : .8 });
-      }
-      t0 = performance.now(); requestAnimationFrame(frame);
-    }
-    const yAt = (r, x, t) => r.by * H + (r.a1 * Math.sin(x / W * r.f1 * TAU + r.p1 + t * r.s1 * TAU) + r.a2 * Math.sin(x / W * r.f2 * TAU + r.p2 - t * r.s2 * TAU)) * dpr;
-    function frame(now) {
-      requestAnimationFrame(frame);
-      if (document.body.dataset.skin !== 'matte' || document.hidden) return;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
-      if (w !== W || h !== H) { W = cv.width = w; H = cv.height = h; }
-      const t = reduced ? 0 : (now - t0) / 1000;
-      ctx.clearRect(0, 0, W, H);
-      ctx.globalCompositeOperation = 'lighter';
-      const step = 8 * dpr;
-      for (const r of R) {
-        const fade = ctx.createLinearGradient(0, 0, W, 0);
-        fade.addColorStop(0, 'rgba(225,29,46,0)'); fade.addColorStop(.25, `rgba(225,29,46,${r.alpha})`); fade.addColorStop(.75, `rgba(225,29,46,${r.alpha})`); fade.addColorStop(1, 'rgba(225,29,46,0)');
-        ctx.strokeStyle = fade; ctx.lineWidth = r.w * dpr; ctx.beginPath();
-        for (let x = 0; x <= W; x += step) { const y = yAt(r, x, t); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-        ctx.stroke();
-        if (reduced) continue;
-        const u = ((t * r.speed + r.off) % 1.35) - .2, tail = .22;
-        const x1 = u * W, x0 = (u - tail) * W;
-        const g = ctx.createLinearGradient(x0, 0, x1, 0);
-        g.addColorStop(0, 'rgba(255,52,69,0)'); g.addColorStop(1, `rgba(255,70,85,${Math.min(.85, r.alpha * 6)})`);
-        ctx.strokeStyle = g; ctx.lineWidth = (r.w + .8) * dpr; ctx.beginPath();
-        for (let x = Math.max(0, x0); x <= Math.min(W, x1); x += step / 2) { const y = yAt(r, x, t); x === Math.max(0, x0) ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-        ctx.stroke();
-        if (x1 > 0 && x1 < W) {
-          const y = yAt(r, x1, t), rad = 14 * dpr;
-          const hg = ctx.createRadialGradient(x1, y, 0, x1, y, rad);
-          hg.addColorStop(0, `rgba(255,220,224,${Math.min(.9, r.alpha * 7)})`); hg.addColorStop(.25, 'rgba(255,52,69,.45)'); hg.addColorStop(1, 'rgba(255,52,69,0)');
-          ctx.fillStyle = hg; ctx.fillRect(x1 - rad, y - rad, rad * 2, rad * 2);
-        }
-      }
-      ctx.globalCompositeOperation = 'source-over';
-    }
-    return { init };
-  })();
-
   /* ---------------- AI client ----------------
-     Talks to /api/chat (a Vercel function) and streams the reply. When the
+     Talks to /api/chat (see api/chat.js) and streams the reply. When the
      page is opened without the backend (a local file or a preview), the
      built-in sample replies are used instead. */
-  const AI = { backend: null, ctrl: null, key: null, checked: false };
+  const AI = { backend: null, admin: false, preview: false, ctrl: null, key: null, checked: false };
   const LOCAL_PROVIDERS = ['lmstudio', 'ollama'];
 
   async function checkBackend() {
-    if (!/^https?:$/.test(location.protocol)) { AI.checked = true; paintModel(); return; }
+    if (AI.preview || !AI.admin) { AI.checked = true; paintModel(); return; }
     try {
       const c = new AbortController(); const t = setTimeout(() => c.abort(), 6000);
       const r = await fetch('/api/health', { signal: c.signal, cache: 'no-store' }); clearTimeout(t);
@@ -825,6 +560,7 @@
     const lines = [
       `You are ${brand}, an AI assistant inside the ${brand} workspace app. Today is ${new Date().toDateString()}.`,
       'Be accurate, practical and friendly. Format answers in Markdown: short paragraphs, lists and tables where they help.',
+      state.sendAs === 'code' ? 'You are in Code mode. Act as a senior software engineer: think through edge cases, write complete production-quality code with no placeholders or omitted parts, and when changing earlier code return the full updated file. For apps, pages, games and tools, build a polished, responsive interface.' : '',
       'When asked to write code, give complete, working code in fenced code blocks with a language tag (```html, ```python, ```javascript, ```php, ```sql …). For a web page or UI, put everything in ONE ```html block with inline CSS and JavaScript so it can be previewed. After the code, explain briefly how to use it.',
       `Response mode: ${state.mode}.${state.mode === 'Plan' ? ' Outline the plan as numbered steps before doing the work.' : state.mode === 'Quick' ? ' Keep the answer short.' : ''}`,
       `Style: ${P.tone || 'Balanced'}.`,
@@ -838,9 +574,9 @@
     lines.push('When asked about a person, share what reliable public sources say, focusing on public figures and professional information. Do not compile or guess private details about private individuals (home address, phone number, family members, ID numbers, location); suggest official or professional channels instead.');
     if (AI.webContext) lines.push(AI.webContext);
     else lines.push('No web results are attached to this message. For recent events or people you are unsure about, say your knowledge may be out of date and that the user can ask you to "search" or "look up" the topic.');
-    const role = window.CodeFarmPro && window.CodeFarmPro.system();
+    const role = window.CerevikPro && window.CerevikPro.system();
     if (role) lines.push(role);
-    return lines.join('\n\n');
+    return lines.filter(Boolean).join('\n\n');
   }
 
   const htmlToText = (h) => String(h || '').replace(/<br\s*\/?>/g, '\n').replace(/<\/(p|li|h\d|div|tr)>/g, '\n').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n').trim();
@@ -888,7 +624,8 @@
       return (r.headers.get('content-type') || '').includes('event-stream') ? sseText(r) : new Response(JSON.parse(await r.text()).choices?.[0]?.message?.content || '').body;
     }
     const override = ownModelActive() && !usingLocal() ? { provider: state.model.providerId, apiKey: AI.key, model: state.model.model } : undefined;
-    const r = await fetch('/api/chat', { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages, system, override }) });
+    const r = await fetch('/api/chat', { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages, system, override, engine: state.engine || undefined }) });
+    if (r.status === 401) { AI.admin = false; showGate(); throw new Error('Your session ended. Sign in again, then press Try again.'); }
     if (!r.ok) { let msg = `The AI service returned ${r.status}.`; try { msg = (await r.json()).error || msg; } catch { /* not json */ } throw new Error(msg); }
     return r.body;
   }
@@ -996,8 +733,12 @@
     if (canPreview) mk(show === 'preview' ? 'View code' : 'Preview', show === 'preview' ? 'code' : 'play', () => openCode(code, l, name, show === 'preview' ? 'code' : 'preview'));
     mk('Copy', 'copy', () => copy(code, 'Code copied'));
     mk('Download', 'download', () => downloadText(code, name || `code.${CODE_EXT[l] || 'txt'}`), true);
+    dock(true);
     if ($('#lightbox').hidden) openModal('lightbox');
   }
+  /* On wide screens code opens beside the chat instead of on top of it. */
+  const canDock = () => window.matchMedia('(min-width: 1180px)').matches;
+  function dock(on) { const yes = !!on && canDock(); $('#lightbox').classList.toggle('dock', yes); document.body.classList.toggle('docked', yes); }
   function downloadText(text, name) {
     try {
       const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
@@ -1046,12 +787,20 @@
     if (out) {
       const m = { role: 'ai', text: out, html: md(out) };
       if (extra.sources && extra.sources.length) m.sources = extra.sources;
-      if (extra.doc && !error && !stopped) { m.doc = { title: window.CodeFarmDocs ? window.CodeFarmDocs.titleOf(out, title) : title }; saveDocArtifact(out, m.doc.title); }
+      if (extra.doc && !error && !stopped) { m.doc = { title: window.CerevikDocs ? window.CerevikDocs.titleOf(out, title) : title }; saveDocArtifact(out, m.doc.title); }
       c.messages.push(m);
       decorateAI(holder, m); scrollDown(true);
       codeArtifacts(out, title);
+      if (!stopped && !error) showBuild(out, title);
     }
     return { out, error };
+  }
+
+  // Opens the page the AI just built, running next to the chat.
+  function showBuild(text, title) {
+    if (state.sendAs !== 'code' || !canDock()) return;
+    const m = /```(html|svg)\s*\n([\s\S]*?)```/i.exec(text);
+    if (m) openCode(m[2], m[1], title, 'preview');
   }
 
   function retryLast() {
@@ -1066,82 +815,73 @@
     const h = new Date().getHours();
     return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   }
-  function paintGreeting() {
-    const name = ((state.prefs && state.prefs.displayName) || '').trim().split(/\s+/)[0];
-    const g = greeting() + (name ? `, ${name}` : '');
-    const el = $('#greetText');
-    el.textContent = g; el.dataset.text = g;
+  function paintGreeting() { if (window.CerevikPro) window.CerevikPro.onView(); }
+
+  /* ---------------- Admin gate ----------------
+     The server checks the password and locks chat, search and images. Where
+     there is no server (GitHub Pages, a local file) only a preview opens. */
+  async function checkSession() {
+    if (!/^https?:$/.test(location.protocol)) return { preview: true };
+    try {
+      const r = await fetch('/api/session', { cache: 'no-store' });
+      if (r.status >= 500) return { error: 'The server did not answer. Reload the page to try again.' };
+      if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return { preview: true };
+      return await r.json();
+    } catch { return { preview: true }; }
+  }
+  function showGate(info = {}) {
+    closeAllOverlays(); $('#app').hidden = true; $('#gate').hidden = false;
+    $('#gateForm').hidden = !!(info.preview || info.error); $('#gatePreview').hidden = !info.preview;
+    $('#gateError').textContent = info.error || (info.configured === false ? 'No admin password is set yet. Add ADMIN_PASSWORD (12 or more characters) in your hosting settings, then redeploy.' : '');
+    if (!$('#gateForm').hidden) setTimeout(() => $('#gateUser').focus(), 30);
+  }
+  function enter(preview) {
+    AI.preview = !!preview; AI.admin = !preview; AI.checked = false;
+    $('#gate').hidden = true; $('#gatePass').value = '';
+    openApp(); checkBackend();
+  }
+  async function signIn(e) {
+    e.preventDefault(); const b = $('#gateGo'); const err = $('#gateError'); err.textContent = ''; b.disabled = true;
+    try {
+      const r = await fetch('/api/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user: $('#gateUser').value.trim(), password: $('#gatePass').value }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.admin) enter(false); else { err.textContent = j.error || 'Could not sign in. Try again.'; $('#gatePass').select(); }
+    } catch { err.textContent = 'Could not reach the server. Check your connection and try again.'; }
+    b.disabled = false;
+  }
+  async function signOut() {
+    if (AI.preview) { showGate({ preview: true }); return; }
+    try { const r = await fetch('/api/session', { method: 'DELETE' }); if (!r.ok) throw new Error(); } catch { toast('Could not sign out. Check your connection.', 'x'); return; }
+    AI.admin = false; AI.backend = null; AI.key = null; showGate({ configured: true });
+  }
+  async function start() {
+    const s = await checkSession();
+    if (s.admin) enter(false); else showGate(s);
+  }
+  function openApp() {
+    state.skin = 'pro'; $('#app').hidden = false;
+    applyBrand(); paintGreeting(); paintModel(); paintStudio();
+    window.CerevikPro.onView();
   }
 
-  /* ---------------- Router: launcher <-> skins ---------------- */
-  let bootedCyber = false;
-  function route() {
-    const h = location.hash.replace('#', '');
-    closeAllOverlays();
-    // The Pro workspace is the default page; the studio launcher lives at #studio.
-    if (h === 'studio') openLauncher(); else openSkin(SKINS[h] ? h : 'pro');
-  }
-  function openLauncher() {
-    state.skin = null;
-    document.body.dataset.skin = 'home';
-    document.body.classList.remove('in-app');
-    $('#app').hidden = true;
-    $('#launcher').hidden = false;
-    applyBrand();
-    stopClock();
-  }
-  function openSkin(id) {
-    const changed = state.skin !== id;
-    state.skin = id;
-    store.set('skin', id);
-    document.body.dataset.skin = id;
-    document.body.classList.add('in-app');
-    $('#launcher').hidden = true;
-    const app = $('#app');
-    app.hidden = false;
-    if (changed) { app.style.animation = 'none'; void app.offsetWidth; app.style.animation = ''; }
-    applyBrand();
-    paintGreeting();
-    $('#skinSw').className = 'sw sw-' + id;
-    $('#skinName').textContent = SKINS[id].name;
-    if (changed) log(`Switched to ${SKINS[id].name} interface`);
-    if (id === 'nebula') Core.init();
-    if (id === 'matte') Trails.init();
-    if (id === 'cyber') { startClock(); if (!bootedCyber) { bootedCyber = true; boot(); } } else stopClock();
-    paintModel();
-    if (window.CodeFarmPro) window.CodeFarmPro.onView();
+  /* ---------------- Studio modes: chat, image, code, document ---------------- */
+  const STUDIO = {
+    chat: { ico: 'spark', label: 'Chat', hint: 'Ask anything, or describe a task…' },
+    image: { ico: 'image', label: 'Image', hint: 'Describe the image you want to see…' },
+    code: { ico: 'code', label: 'Code', hint: 'Describe the app, page or script to build, or paste code to fix…' },
+    doc: { ico: 'file', label: 'Document', hint: 'Describe the document: what it is, who it is for, key points…' },
+  };
+  function setStudio(id) { if (!STUDIO[id]) return; state.studio = id; paintStudio(); $('#prompt').focus({ preventScroll: true }); }
+  function paintStudio() {
+    $$('[data-studio]').forEach((b) => { const on = b.dataset.studio === state.studio; b.setAttribute('aria-pressed', on); });
+    $('#prompt').placeholder = STUDIO[state.studio].hint;
+    const o = $('#shotOpts'); o.hidden = state.studio !== 'image'; if (o.hidden) return;
+    const s = state.shot; const chip = (k, v, label) => `<button type="button" class="opt" data-shot="${k}:${v}" aria-pressed="${String(s[k]) === String(v)}">${label}</button>`;
+    o.innerHTML = `<span class="opt-set" role="group" aria-label="Shape">${Object.entries(SHAPES).map(([k, v]) => chip('shape', k, `<i class="shape ${k}"></i>${v[2]}`)).join('')}</span>
+      <span class="opt-set" role="group" aria-label="How many">${[1, 2, 4].map((n) => chip('n', n, `${n}×`)).join('')}</span>
+      <span class="opt-set" role="group" aria-label="Look">${Object.keys(LOOKS).map((k) => chip('look', k, k === 'Any' ? 'Any look' : k)).join('')}</span>`;
   }
 
-  /* Cyber boot sequence */
-  async function boot() {
-    if (reduced) return;
-    const el = $('#boot'); const pre = $('#bootLog');
-    el.hidden = false; pre.textContent = '';
-    const lines = [
-      `${state.brand.name.toUpperCase()} // SECURE CONSOLE`,
-      '> verifying local runtime ........ OK',
-      '> sandbox policy: workspace-only .. OK',
-      '> channel encryption: AES-256 ..... OK',
-      `> model link: ${AI.backend ? AI.backend.provider.toUpperCase() + ' ..... ONLINE' : 'checking ........ STANDBY'}`,
-      '> session ready.',
-    ];
-    for (const l of lines) { pre.textContent += l + '\n'; await sleep(150); }
-    await sleep(250);
-    el.hidden = true;
-  }
-
-  let clockT = null;
-  function startClock() {
-    const tick = () => {
-      const d = new Date();
-      $('#stClock').textContent = d.toISOString().slice(11, 19) + ' UTC';
-      $('#stLatency').textContent = `Latency ${18 + Math.round(Math.random() * 14)} ms`;
-    };
-    tick(); stopClock(); clockT = setInterval(tick, 1000);
-  }
-  function stopClock() { if (clockT) clearInterval(clockT); clockT = null; }
-
-  /* ---------------- Sidebar & sections ---------------- */
   function relTime(t) {
     const s = Math.max(0, (now() - t) / 1000);
     if (s < 90) return 'just now';
@@ -1232,48 +972,22 @@
   }
 
   const SECTIONS = {
-    code: { title: 'Code', sub: 'Workspace · Code', icon: 'code', desc: 'Open a folder and the agent can read, edit and run code with you. It asks before changing files unless Auto-approve is on.', action: 'Open a folder', run: () => pickFolder(),
-      items: () => (state.workspace.files
-        ? [{ ico: 'folder', c: 'c1', title: state.workspace.name, text: `${state.workspace.files.length} files loaded from your computer`, foot: 'Open now', pill: ['on', 'Active'] }]
-        : []).concat([
-        { ico: 'code', c: 'c1', title: 'web-dashboard', text: 'TypeScript · 214 files · branch main', foot: 'Edited 2 h ago', pill: ['on', 'Clean'] },
-        { ico: 'code', c: 'c2', title: 'data-pipeline', text: 'Python · 88 files · 3 failing tests', foot: 'Edited yesterday', pill: ['risk', '3 failing'] },
-        { ico: 'code', c: 'c3', title: 'marketing-site', text: 'Astro · 61 files · branch redesign', foot: 'Edited 4 days ago', pill: ['idle', 'Idle'] },
-      ]) },
-    projects: { title: 'Projects', sub: 'Workspace · Projects', icon: 'folder', desc: 'Group chats, files and instructions so the agent keeps context for a piece of work.', action: 'New project', run: () => addProject(),
+    images: { title: 'Images', icon: 'image', desc: 'Every image and clip you have made here.', action: 'New image', run: () => { newChat(); setStudio('image'); },
+      items: () => artCards(state.artifacts.filter((a) => a.media)) },
+    code: { title: 'Code', icon: 'code', desc: 'Pages, apps and scripts the AI has written. Open one to run it, copy it or download it.', action: 'Build something', run: () => { newChat(); setStudio('code'); },
+      items: () => artCards(state.artifacts.filter((a) => a.code)) },
+    projects: { title: 'Projects', icon: 'folder', desc: 'Group chats, files and instructions so the agent keeps context for a piece of work.', action: 'New project', run: () => addProject(),
       items: () => state.projects.map((p) => {
         const chats = state.convos.filter((c) => c.projectId === p.id && !c.archived);
-        return Object.assign({}, p, chats.length ? { text: `${p.text} · moved here: ${chats.map((c) => c.title).slice(0, 3).join(', ')}${chats.length > 3 ? '…' : ''}`, pill: ['on', `${chats.length} chat${chats.length > 1 ? 's' : ''}`] } : {});
+        return Object.assign({}, p, chats.length ? { text: `${chats.map((c) => c.title).slice(0, 3).join(', ')}${chats.length > 3 ? '…' : ''}`, pill: ['on', `${chats.length} chat${chats.length > 1 ? 's' : ''}`] } : {});
       }) },
-    artifacts: { title: 'Artifacts', sub: 'Workspace · Artifacts', icon: 'grid', desc: 'Documents, spreadsheets, PDFs and images the agent has created. New files from chat appear here.', action: 'Create in chat', run: () => newChat(),
-      items: () => state.artifacts.map((a) => ({ code: a.code, lang: a.lang, doc: a.doc, name: a.name, ico: { docx: 'file', xlsx: 'sheet', pdf: 'file', png: 'image', webm: 'video', code: 'code' }[a.kind] || 'file', c: { docx: 'c1', xlsx: 'c2', pdf: 'c4', png: 'c3', webm: 'c4' }[a.kind], title: a.name, text: a.meta, foot: relTime(a.time), id: a.name, media: a.media })) },
-    scheduled: { title: 'Scheduled', sub: 'Workspace · Scheduled', icon: 'clock', desc: 'Tasks the agent runs on a timetable, like a morning inbox digest or a Friday report.', action: 'New schedule', run: () => addSchedule(),
-      items: () => state.schedules },
-    team: { title: 'Team room', sub: 'Workspace · Team room', icon: 'users', desc: 'Share chats and agents with teammates. Everyone sees the same files and history.', action: 'Copy invite link', run: () => copy(location.href.split('#')[0] + '#' + (state.skin || 'glass'), 'Invite link copied'),
-      items: () => [
-        { ico: 'users', c: 'c1', title: 'Design review', text: 'Shared thread · 14 messages', foot: 'Active 5 min ago', avatars: [['AM', '#7c5cff'], ['JR', '#12a36a'], ['SK', '#e5484d']] },
-        { ico: 'users', c: 'c2', title: 'Ops handbook', text: 'Shared project · 6 files', foot: 'Active today', avatars: [['LN', '#2f6bff'], ['AM', '#7c5cff']] },
-        { ico: 'users', c: 'c4', title: 'Customer replies', text: 'Shared agent · drafts only', foot: 'Active yesterday', avatars: [['JR', '#12a36a'], ['TP', '#f59e0b'], ['SK', '#e5484d'], ['+2', '#64748b']] },
-      ] },
-    agents: { title: 'Agents', sub: 'Workspace · Agents', icon: 'radio', desc: 'Specialised agents with their own instructions and tools. Turn them on to make them available in chat.', action: 'New agent', run: () => addAgent(),
-      items: () => state.agents },
+    artifacts: { title: 'Library', icon: 'grid', desc: 'Everything you have made: documents, images, clips and code.', action: 'Create in chat', run: () => newChat(),
+      items: () => artCards(state.artifacts) },
   };
-  state.projects = store.get('projects', null) || [
-    { id: 'p-q4', ico: 'folder', c: 'c3', title: 'Q4 planning', text: '12 chats · 8 files · goals, budget and hiring', foot: 'Updated today' },
-    { id: 'p-onboard', ico: 'folder', c: 'c1', title: 'Client onboarding', text: '5 chats · 14 files · templates and checklists', foot: 'Updated 2 days ago' },
-    { id: 'p-research', ico: 'folder', c: 'c2', title: 'Research notes', text: '9 chats · 22 files · market and competitor notes', foot: 'Updated last week' },
-  ];
-  state.schedules = [
-    { ico: 'clock', c: 'c2', title: 'Morning inbox digest', text: 'Weekdays at 08:00 · summarises unread mail', foot: 'Next run tomorrow 08:00', toggle: true, on: true },
-    { ico: 'clock', c: 'c3', title: 'Weekly status report', text: 'Fridays at 16:00 · saves a Word document', foot: 'Next run Friday 16:00', toggle: true, on: true },
-    { ico: 'clock', c: 'c4', title: 'Workspace clean-up', text: 'First of the month · archives old drafts', foot: 'Paused', toggle: true, on: false },
-  ];
-  state.agents = [
-    { ico: 'spark', c: 'c1', title: 'Assistant', text: 'General · chats, files and documents', foot: 'Default agent', toggle: true, on: true },
-    { ico: 'search', c: 'c2', title: 'Researcher', text: 'Reads sources and writes cited briefs', foot: 'Web + files', toggle: true, on: true },
-    { ico: 'code', c: 'c3', title: 'Coder', text: 'Edits and tests code in an open folder', foot: 'Folder access', toggle: true, on: false },
-    { ico: 'shield', c: 'c4', title: 'Reviewer', text: 'Checks documents for risks before sending', foot: 'Read-only', toggle: true, on: false },
-  ];
+  function artCards(list) {
+    return list.map((a) => ({ code: a.code, lang: a.lang, doc: a.doc, ico: { png: 'image', webm: 'video', code: 'code' }[a.kind] || 'file', title: a.name, text: a.meta, foot: relTime(a.time), id: a.name, media: a.media }));
+  }
+  state.projects = store.get('projects', null) || [];
 
   function showSection(id) {
     state.section = id;
@@ -1281,17 +995,14 @@
     $('#chatView').hidden = !isChat;
     $('#sectionView').hidden = isChat;
     $$('.nav [data-section]').forEach((b) => b.classList.toggle('active', b.dataset.section === id));
-    if (isChat) { $('#viewTitle').textContent = 'Assistant'; $('#viewSub').textContent = 'General · AI'; }
-    else renderSection(id);
+    if (!isChat) renderSection(id);
     renderRecents();
     closeNav();
   }
-  const proView = () => { if (window.CodeFarmPro) window.CodeFarmPro.onView(); };
+  const proView = () => { if (window.CerevikPro) window.CerevikPro.onView(); };
 
   function renderSection(id, flash) {
     const s = SECTIONS[id];
-    $('#viewTitle').textContent = s.title;
-    $('#viewSub').textContent = s.sub;
     const items = s.items();
     const cards = items.map((it, i) => {
       const tag = it.toggle ? 'div' : 'button';
@@ -1310,13 +1021,15 @@
       <div class="sec-head">
         <span class="sec-ico">${icon(s.icon)}</span>
         <div class="sec-title"><h1>${s.title}</h1><p>${esc(s.desc)}</p>
-          <div class="sec-meta"><span class="sample-tag">Sample data</span><span>${items.length} item${items.length === 1 ? '' : 's'}</span></div></div>
+          <div class="sec-meta"><span>${items.length} item${items.length === 1 ? '' : 's'}</span></div></div>
         <button class="btn-primary" data-sec-action>${icon('plus')}${esc(s.action)}</button>
       </div>
-      <div class="cards">${cards || '<p class="note">Nothing here yet.</p>'}</div>`;
+      <div class="cards">${cards || `<div class="empty-sec"><span class="logo" data-logo="54"></span><b>Nothing here yet</b><p>${esc(s.desc)}</p></div>`}</div>`;
+    paintLogos($('#sectionInner'));
     $('#sectionInner [data-sec-action]').onclick = s.run;
     $$('#sectionInner [data-thumb]').forEach((el) => {
-      try { const m = JSON.parse(el.dataset.thumb); el.prepend(canvasFor(m, 480, 270, .25)); } catch { /* bad thumb spec */ }
+      try { const m = JSON.parse(el.dataset.thumb); const ph = canvasFor(m, 480, 270, .25); el.prepend(ph);
+        if (AI_MEDIA && m.kind === 'image') getImage(m, 0).then((u) => { const im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.onload = () => ph.replaceWith(im); im.src = u; }, () => {}); } catch { /* bad thumb spec */ }
     });
     $$('#sectionInner [data-toggle]').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1327,29 +1040,18 @@
     }));
     $$('#sectionInner button.card').forEach((c) => c.addEventListener('click', () => {
       const it = items[+c.dataset.card];
-      if (id === 'artifacts') { if (it.media) openLightbox(it.media); else if (it.doc) openDoc(it); else if (it.code) openCode(it.code, it.lang, it.title); else toast(`${it.title} is a sample file. Ask in chat for a document and you can download it as PDF or Word.`, 'file'); }
-      else if (id === 'projects' || id === 'team') { newChat(); $('#prompt').value = `Let's continue with "${it.title}". `; autosize(); $('#prompt').focus(); }
-      else if (id === 'code') { newChat(); $('#prompt').value = `In ${it.title}, `; autosize(); $('#prompt').focus(); }
+      if (id !== 'projects') { if (it.media) openLightbox(it.media); else if (it.doc) openDoc(it); else if (it.code) openCode(it.code, it.lang, it.title); }
+      else { newChat(); state.newIn = it.id; $('#prompt').value = ''; autosize(); $('#prompt').focus(); }
     }));
   }
 
   function addProject(silent) {
     const n = state.projects.length + 1;
-    const p = { id: 'p-' + now().toString(36), ico: 'folder', c: ['c1', 'c2', 'c3', 'c4'][n % 4], title: `New project ${n}`, text: 'Add instructions and files to start', foot: 'Created just now' };
+    const p = { id: 'p-' + now().toString(36), ico: 'folder', c: ['c1', 'c2', 'c3', 'c4'][n % 4], title: `New project ${n}`, text: 'Chats you start here stay together', foot: 'Created just now' };
     state.projects.unshift(p); save();
     if (!silent) { renderSection('projects'); toast('Project created'); log(`Created project "${p.title}"`); }
     return p;
   }
-  function addSchedule() {
-    state.schedules.unshift({ ico: 'clock', c: 'c1', title: 'Daily priorities check-in', text: 'Weekdays at 09:30 · asks what matters today', foot: 'Next run tomorrow 09:30', toggle: true, on: true });
-    renderSection('scheduled'); toast('Schedule added'); log('Added schedule "Daily priorities check-in"');
-  }
-  function addAgent() {
-    const n = state.agents.length - 3;
-    state.agents.push({ ico: 'cpu', c: 'c2', title: `Custom agent ${n}`, text: 'Describe what it should do in Settings', foot: 'Draft', toggle: true, on: false });
-    renderSection('agents'); toast('Agent draft created'); log(`Created agent "Custom agent ${n}"`);
-  }
-
   function openNav() { $('#app').classList.add('nav-open'); }
   function closeNav() { $('#app').classList.remove('nav-open'); }
   function toggleSidebar() {
@@ -1363,7 +1065,8 @@
   const current = () => state.convos.find((c) => c.id === state.current);
 
   function newChat() {
-    if (window.CodeFarmPro) window.CodeFarmPro.beforeNewChat();
+    state.newIn = null; closeModals(); state.studio = 'chat'; paintStudio();
+    if (window.CerevikPro) window.CerevikPro.beforeNewChat();
     state.current = null;
     state.attachments = [];
     renderAttachments();
@@ -1372,8 +1075,8 @@
     $('#prompt').focus({ preventScroll: true });
   }
   function openConvo(id) {
-    state.current = id;
-    if (window.CodeFarmPro) window.CodeFarmPro.onOpenConvo(current());
+    state.current = id; closeModals(); state.studio = (current() && current().studio) || 'chat'; paintStudio();
+    if (window.CerevikPro) window.CerevikPro.onOpenConvo(current());
     showSection('chat');
     renderThread();
   }
@@ -1411,6 +1114,8 @@
 
   function mediaIntent(text) {
     const t = text.toLowerCase();
+    if (state.sendAs === 'image') return /\b(video|clip|animation)\b/.test(t) ? 'video' : 'image';
+    if (state.sendAs === 'code' || state.sendAs === 'doc') return null;
     if (/\b(code|html|css|javascript|python|php|react|component|function|script|website|web page|webpage|landing page|app|api|sql)\b/.test(t)) return null;
     const verb = /\b(generate|create|make|draw|render|design|paint|produce|show me|give me|imagine)\b/.test(t);
     if (/\b(video|clip|animation|animate|movie|footage|reel)\b/.test(t) && (verb || /^\s*(a |an )?(\d+[- ]?second )?(video|clip|animation)\b/.test(t))) return 'video';
@@ -1420,6 +1125,8 @@
   }
   function docIntent(text) {
     const t = text.toLowerCase();
+    if (state.sendAs === 'doc') return 'both';
+    if (state.sendAs === 'code' || state.sendAs === 'image') return null;
     if (mediaIntent(text)) return null;
     const fmt = /\bpdf\b/.test(t) ? 'pdf' : /\b(word|docx|ms word)\b/.test(t) ? 'docx' : null;
     const verb = /\b(create|make|generate|write|draft|prepare|export|save|turn|convert|produce|give me|build|compose)\b/.test(t);
@@ -1428,13 +1135,14 @@
   }
   function searchIntent(text) {
     const t = text.toLowerCase().trim();
+    if (state.sendAs === 'code') return false;
     if (mediaIntent(text) || docIntent(text) && !/\b(search|look ?up|research)\b/.test(t)) return false;
     return /^(who|what) (is|was|are|were)\s+(?!the (best|difference|meaning) )\S/.test(t) || /\b(search( the web| online)?|look ?up|google|find (info|information|out about)|tell me about|research|latest news|news about|biography|bio of|profile of|what do you know about)\b/.test(t);
   }
   function sampleDoc(text) {
     const topic = text.replace(/^(please\s+)?(create|make|generate|write|draft|prepare|give me|build|compose)\s+(me\s+)?(a|an|the)?\s*/i, '').replace(/\s*(as|in|into)\s+(a\s+)?(pdf|word|docx)( and (pdf|word|docx))?( files?| documents?)?\.?$/i, '').replace(/[.?!]+$/, '').trim() || 'Document';
     const title = topic.charAt(0).toUpperCase() + topic.slice(1, 80);
-    return `# ${title}\n\nPrepared by ${state.brand.name} on ${new Date().toLocaleDateString('en-PH', { day: 'numeric', month: 'long', year: 'numeric' })}.\n\n## Summary\n\nThis is a sample document created in offline preview. On your live site the AI writes the full content for "${topic}".\n\n## Key points\n\n- The goal and who this document is for\n- The main facts, figures and decisions\n- Risks, open questions and how to handle them\n\n## Details\n\n| Item | Owner | Due |\n|---|---|---|\n| First draft | You | This week |\n| Review | Team lead | Next week |\n| Final version | You | End of month |\n\n## Next steps\n\n1. Add your own details to each section\n2. Share it for review\n3. Download the final version as PDF or Word`;
+    return `# ${title}\n\nPrepared by ${state.brand.name} on ${new Date().toLocaleDateString('en-PH', { day: 'numeric', month: 'long', year: 'numeric' })}.\n\n## Summary\n\nThis is a sample document created in offline preview. Once an AI is connected, it writes the full content for "${topic}".\n\n## Key points\n\n- The goal and who this document is for\n- The main facts, figures and decisions\n- Risks, open questions and how to handle them\n\n## Details\n\n| Item | Owner | Due |\n|---|---|---|\n| First draft | You | This week |\n| Review | Team lead | Next week |\n| Final version | You | End of month |\n\n## Next steps\n\n1. Add your own details to each section\n2. Share it for review\n3. Download the final version as PDF or Word`;
   }
 
   /* Reply extras: export bar, document card and sources */
@@ -1463,16 +1171,17 @@
     log(`Created ${name}`);
   }
   async function exportDoc(kind, md2, title) {
-    if (!window.CodeFarmDocs) { toast('Document export is not available.', 'x'); return; }
-    try { toast(kind === 'pdf' ? 'Creating PDF…' : 'Creating Word document…', 'file'); const name = await window.CodeFarmDocs.save(kind, md2, title || undefined); toast(`Downloaded ${name}`, 'download'); log(`Downloaded ${name}`); }
+    if (!window.CerevikDocs) { toast('Document export is not available.', 'x'); return; }
+    try { toast(kind === 'pdf' ? 'Creating PDF…' : 'Creating Word document…', 'file'); const name = await window.CerevikDocs.save(kind, md2, title || undefined); toast(`Downloaded ${name}`, 'download'); log(`Downloaded ${name}`); }
     catch (e) { toast(e.message || 'Could not create the file.', 'x'); }
   }
   function openDoc(a) {
+    dock(false);
     $('#lb-h').textContent = a.name.replace(/\.pdf$/, '');
     $('#lbMeta').textContent = 'Document · download as PDF or Word';
     $('#lbStage').innerHTML = `<div class="doc-preview">${md(a.doc)}</div>`;
     const acts = $('#lbActions'); acts.innerHTML = '';
-    const title = window.CodeFarmDocs ? window.CodeFarmDocs.titleOf(a.doc, a.name) : a.name;
+    const title = window.CerevikDocs ? window.CerevikDocs.titleOf(a.doc, a.name) : a.name;
     [['Copy text', 'copy', () => copy(a.doc, 'Text copied')], ['Word', 'download', () => exportDoc('docx', a.doc, title)], ['PDF', 'download', () => exportDoc('pdf', a.doc, title), true]].forEach(([l, i, fn, pr]) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = pr ? 'btn-primary' : 'btn-ghost'; b.innerHTML = icon(i) + esc(l); b.onclick = fn; acts.append(b);
     });
@@ -1481,70 +1190,38 @@
 
   function makeReply(text, files) {
     const t = text.toLowerCase();
-    const B = [];
-    const brand = state.brand.name;
-    if (!aiAvailable() && !mediaIntent(text)) B.push({ type: 'note', text: 'Offline preview: live AI is not available here, so this is a sample reply. It turns on automatically on your Vercel site.' });
-    if (state.mode === 'Plan') B.push({ type: 'p', text: 'Plan mode is on, so here is the plan before I touch anything.' });
-    if (files && files.length) B.push({ type: 'p', text: `I received ${files.length} attachment${files.length > 1 ? 's' : ''}: ${files.join(', ')}. I'll use ${files.length > 1 ? 'them' : 'it'} as context.` });
-
     const intent = mediaIntent(text);
     const wantsVideo = intent === 'video', wantsImage = intent === 'image';
     if ((wantsVideo && !state.prefs.capVideo) || (wantsImage && !state.prefs.capImages)) {
       return [{ type: 'note', text: `${wantsVideo ? 'Video' : 'Image'} generation is turned off. Turn it on in Settings → Capabilities.` }];
     }
     if (wantsVideo || wantsImage) {
-      const spec = { kind: wantsVideo ? 'video' : 'image', prompt: text, seed: Gen.hash(text + now()) };
+      const spec = { kind: wantsVideo ? 'video' : 'image', prompt: text, seed: Gen.hash(text + now()), ...(wantsVideo ? {} : { n: state.shot.n, shape: state.shot.shape, look: state.shot.look, via: AI.backend && AI.backend.images ? 'openai' : 'free' }) };
+      fresh.add(spec.seed);
       const name = Gen.title(text);
-      const B2 = [{ type: 'note', text: wantsVideo ? 'This clip animates an AI-generated keyframe (Flux, free). If the image cannot load, a local animation is used instead.' : 'AI images are generated with the free Flux model. If an image cannot load, a local preview is drawn instead.' }];
-      if (state.mode === 'Plan') B2.push({ type: 'p', text: `Plan: read the prompt, compose the scene, render ${wantsVideo ? 'a 6-second loop' : '4 variations'}, then save to Artifacts.` });
+      const B2 = [];
       if (wantsVideo) {
-        B2.push({ type: 'p', text: `Here is a 6-second clip of "${name}". It loops; pause, scrub or download it as WebM with the controls.` });
+        B2.push({ type: 'p', text: 'A 6-second clip: one AI picture with slow camera movement. You can pause it or download it.' });
         B2.push({ type: 'media', spec, label: 'Generating video', steps: ['Reading prompt', 'Building storyboard', 'Rendering 180 frames', 'Encoding preview'] });
         B2.push({ type: 'meta', items: ['960 × 540 preview', '30 fps', '6 s loop', `seed ${spec.seed}`] });
-        B2.push({ type: 'file', name: name + '.webm', kind: 'webm', meta: 'Video · 6 s · 1280 × 720 · saved to Artifacts', media: spec });
+        B2.push({ type: 'file', name: name + '.webm', kind: 'webm', meta: 'Video · 6 s · 1280 × 720 · saved to Library', media: spec });
       } else {
-        B2.push({ type: 'p', text: `Here are 4 variations of "${name}". Click any image to view it full size or download it as PNG.` });
-        B2.push({ type: 'media', spec, label: 'Generating 4 images', steps: ['Reading prompt', 'Composing scene', 'Rendering variations', 'Upscaling to 1600 × 1000'] });
-        B2.push({ type: 'meta', items: ['4 variations', '1600 × 1000 PNG', `seed ${spec.seed}`] });
-        B2.push({ type: 'file', name: name + '.png', kind: 'png', meta: 'Image · 4 variations · 1600 × 1000 · saved to Artifacts', media: spec });
+        const many = spec.n > 1 ? `${spec.n} versions` : '1 version';
+        B2.push({ type: 'media', spec, label: 'Making your image', steps: ['Reading your description', 'Setting up the scene'] });
+        B2.push({ type: 'meta', items: [many, SHAPES[spec.shape][2], ...(spec.look !== 'Any' ? [spec.look] : []), spec.via === 'openai' ? AI.backend.images.model : 'Free image service'] });
+        B2.push({ type: 'file', name: name + '.png', kind: 'png', meta: `Image · ${many} · saved to Library`, media: spec });
       }
       return B2;
     }
-    if (/excel|xlsx|tracker|spreadsheet|priorit/.test(t)) {
-      B.push({ type: 'p', text: 'I built a quarterly priorities tracker with owners, due dates, progress and status. Status turns red when progress falls behind the calendar.' });
-      B.push({ type: 'table', head: ['Priority', 'Owner', 'Due', 'Progress', 'Status'], rows: [
-        ['Launch onboarding v2', 'Amira', '15 Nov', '72%', ['on', 'On track']],
-        ['Cut support backlog 30%', 'Jon', '30 Nov', '41%', ['risk', 'At risk']],
-        ['Close 3 partner deals', 'Sara', '12 Dec', '55%', ['on', 'On track']],
-        ['Hire 2 engineers', 'Lee', '20 Dec', '20%', ['idle', 'Not started']],
-      ] });
-      B.push({ type: 'file', name: 'Q4 priorities tracker.xlsx', kind: 'xlsx', meta: `Spreadsheet · 2 sheets · saved to ${state.workspace.name}/` });
-    } else if (/file|folder|workspace/.test(t)) {
-      const files2 = state.workspace.files;
-      if (files2 && files2.length) {
-        B.push({ type: 'p', text: `Your folder "${state.workspace.name}" has ${files2.length} file${files2.length > 1 ? 's' : ''}. Here are the first ones:` });
-        B.push({ type: 'files', items: files2.slice(0, 8) });
-        B.push({ type: 'p', text: 'Want a summary of any of these, or should I organise them into sub-folders?' });
-      } else {
-        B.push({ type: 'p', text: `This is the sample "${state.workspace.name}" workspace. Open your own folder with the folder button below and I will list your real files.` });
-        B.push({ type: 'files', items: [{ name: 'reports/', size: '6 items' }, { name: 'Q3 review.pdf', size: '1.2 MB' }, { name: 'Budget 2026.xlsx', size: '84 KB' }, { name: 'Meeting notes.md', size: '9 KB' }, { name: 'Brand logo.png', size: '310 KB' }] });
-      }
-    } else if (/^(hi|hello|hey|salam|good (morning|afternoon|evening))\b/.test(t)) {
-      B.push({ type: 'p', text: `Hello! I'm ${brand}. I can chat, work with files in your workspace, and create documents, spreadsheets, PDFs and images. What should we start with?` });
-    } else {
-      const short = text.length > 60 ? text.slice(0, 57) + '…' : text;
-      const rn = window.CodeFarmPro && window.CodeFarmPro.roleName();
-      B.push({ type: 'p', text: rn ? `As your ${rn}, here's how I would approach "${short}":` : `Here's how I would approach "${short}":` });
-      B.push({ type: 'list', items: ['Clarify the goal and what a good result looks like', 'Gather what I need from your workspace files', 'Draft the result and save it where you can find it'] });
-      B.push({ type: 'p', text: state.auto ? 'Auto-approve is on, so I will go ahead with file changes without asking.' : 'I will ask before creating or changing any files. Shall I start?' });
-    }
-    if (state.mode === 'Quick' || state.prefs.tone === 'Concise') return B.filter((b) => b.type !== 'list').slice(0, 3);
-    return B;
+    if (state.sendAs === 'code') return [{ type: 'md', text: SAMPLE_BUILD }];
+    return [{ type: 'note', text: AI.preview ? 'This is the design preview, so no AI is connected and there is no real reply. Once the app is on its server with an API key, the answer appears here as it is written.' : 'No AI engine is connected yet. Add an API key in your hosting settings, or choose Use your own model in the model menu.' }];
   }
+  const SAMPLE_BUILD = 'This is a **built-in sample**, not a reply to your message. It shows how code will look: the page runs in the panel, and you can copy or download it.\n\n```html\n<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Focus timer</title>\n<style>\n  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #04140f; color: #e8fff8; font: 16px/1.5 system-ui, sans-serif; }\n  main { text-align: center; }\n  #time { font-size: 84px; font-weight: 700; font-variant-numeric: tabular-nums; color: #7ff0d2; }\n  button { font: inherit; font-weight: 700; padding: 12px 26px; margin: 4px; border: 0; border-radius: 22px 8px; background: #50dab9; color: #03110d; cursor: pointer; }\n  button + button { background: #12392e; color: #d6fff3; }\n</style>\n</head>\n<body>\n<main>\n  <p>Focus timer</p>\n  <div id="time">25:00</div>\n  <button id="go">Start</button><button id="reset">Reset</button>\n</main>\n<script>\n  let left = 1500, timer = null;\n  const time = document.getElementById("time"), go = document.getElementById("go");\n  const show = () => { time.textContent = String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0"); };\n  const stop = () => { clearInterval(timer); timer = null; go.textContent = "Start"; };\n  go.onclick = () => { if (timer) return stop(); go.textContent = "Pause"; timer = setInterval(() => { if (left > 0) left--; else stop(); show(); }, 1000); };\n  document.getElementById("reset").onclick = () => { stop(); left = 1500; show(); };\n</script>\n</body>\n</html>\n```';
 
   function blockHTML(b) {
     switch (b.type) {
       case 'p': return `<p>${esc(b.text)}</p>`;
+      case 'md': return md(b.text);
       case 'note': return `<p class="note">${esc(b.text)}</p>`;
       case 'list': return `<ul>${b.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`;
       case 'media': return `<div class="media-slot" data-media="${esc(JSON.stringify(b.spec))}"></div>`;
@@ -1560,23 +1237,22 @@
     if (AI.ctrl) { AI.ctrl.abort(); return; }
     const text = (raw ?? $('#prompt').value).trim();
     if (!text || state.busy) return;
-    state.busy = true;
+    state.busy = true; state.sendAs = state.studio;
     $('#sendBtn').disabled = true;
     let c = current();
     if (!c) {
-      c = { id: 'c-' + now().toString(36), title: text.length > 42 ? text.slice(0, 40) + '…' : text, updated: now(), messages: [], role: window.CodeFarmPro ? window.CodeFarmPro.roleId() : undefined };
+      c = { id: 'c-' + now().toString(36), title: text.length > 42 ? text.slice(0, 40) + '…' : text, updated: now(), messages: [], projectId: state.newIn || null, role: window.CerevikPro ? window.CerevikPro.roleId() : undefined };
       state.convos.unshift(c);
       state.current = c.id;
     }
     const attach = reAttach || state.attachments.map((f) => ({ name: f.name, text: f.text || '' }));
     const files = attach.map((f) => f.name);
     c.messages.push({ role: 'user', text, files, attach: attach.length ? attach : undefined });
-    c.updated = now();
+    c.updated = now(); c.studio = state.studio; state.newIn = null;
     state.attachments = []; renderAttachments();
     $('#prompt').value = ''; autosize();
     renderThread();
     log(`Message sent (${state.mode} mode${state.auto ? ', auto-approve' : ''})`);
-    if (state.skin === 'cyber') $('#cyState').textContent = 'processing';
 
     // Typing indicator
     const holder = document.createElement('div');
@@ -1607,7 +1283,6 @@
       if (out && state.voice && 'speechSynthesis' in window) {
         try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(htmlToText(md(out.replace(/```[\s\S]*?```/g, ' (code) '))).slice(0, 1500))); } catch { /* speech unavailable */ }
       }
-      if (state.skin === 'cyber') $('#cyState').textContent = 'link online';
       state.busy = false; $('#sendBtn').disabled = false;
       return;
     }
@@ -1615,7 +1290,7 @@
 
     if (wantDoc) {
       const docMd = sampleDoc(text);
-      const m = { role: 'ai', text: docMd, html: '<p class="note">Offline preview: live AI is not available here, so this is a sample document. On your Vercel site the AI writes the full content.</p>' + md(docMd), doc: { title: window.CodeFarmDocs ? window.CodeFarmDocs.titleOf(docMd) : 'Document' } };
+      const m = { role: 'ai', text: docMd, html: '<p class="note">This is a sample layout, because no AI is connected. The PDF and Word downloads below work.</p>' + md(docMd), doc: { title: window.CerevikDocs ? window.CerevikDocs.titleOf(docMd) : 'Document' } };
       const body0 = $('.body', holder); body0.innerHTML = m.html; decorateAI(holder, m);
       c.messages.push(m); c.updated = now(); saveDocArtifact(docMd, m.doc.title); save(); renderRecents(); scrollDown(true);
       state.busy = false; $('#sendBtn').disabled = false;
@@ -1633,7 +1308,7 @@
         const prog = document.createElement('div'); prog.className = 'gen-progress';
         prog.innerHTML = `<div class="gp-top"><span>${esc(b.label)}</span><span>0%</span></div><div class="gp-bar"><i></i></div><small>${esc(b.steps[0])}…</small>`;
         body.append(prog); scrollDown(true);
-        const total = reduced ? 1 : (b.spec.kind === 'video' ? 34 : 26);
+        const total = reduced ? 1 : 8;
         for (let i = 1; i <= total; i++) {
           const pct = Math.round((i / total) * 100);
           $('.gp-top span:last-child', prog).textContent = pct + '%';
@@ -1649,8 +1324,11 @@
       }
       scrollDown(true);
     }
+    highlight(body);
     const html = blocks.map(blockHTML).join('');
+    const codeMd = blocks.find((b) => b.type === 'md');
     c.messages.push({ role: 'ai', html });
+    if (codeMd) showBuild(codeMd.text, 'Focus timer (sample)');
     c.updated = now();
     blocks.filter((b) => b.type === 'file').forEach((b) => {
       state.artifacts = state.artifacts.filter((a) => a.name !== b.name);
@@ -1661,7 +1339,6 @@
     if (state.voice && 'speechSynthesis' in window) {
       try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(blocks.filter((b) => b.type === 'p').map((b) => b.text).join(' '))); } catch { /* speech unavailable */ }
     }
-    if (state.skin === 'cyber') $('#cyState').textContent = aiAvailable() ? 'link online' : 'offline preview';
     state.busy = false;
     $('#sendBtn').disabled = false;
   }
@@ -1711,8 +1388,8 @@
     state.model = { providerId: provSel.id, provider: provSel.name, model, baseUrl: local ? url : undefined };
     AI.key = local ? null : key;
     store.set('model', state.model);
-    state.choice = model;
-    if (!local && !AI.backend) toast('Your key works through the CodeFarm server, so it needs the Vercel site.', 'key');
+    state.choice = model; state.engine = null;
+    if (!local && !AI.backend) toast('Your key works through the app server, so it needs the deployed site.', 'key');
     closeModals();
     paintModel();
     toast(`Connected to ${provSel.name}`);
@@ -1725,13 +1402,12 @@
     toast('Model disconnected', 'x');
     log('Model disconnected');
   }
+  const engineNow = () => { const b = AI.backend; return b ? (b.engines || []).find((x) => x.id === state.engine) || { name: b.provider, model: b.model } : null; };
   function paintModel() {
-    const own = ownModelActive(), b = AI.backend, online = !!b || usingLocal();
-    $('#modelName').textContent = own ? state.model.model : (b || !AI.checked ? (state.skin === 'pro' && window.innerWidth > 640 ? 'Auto model' : 'Auto') : 'Offline');
+    const own = ownModelActive(), e = engineNow(), online = !!e || usingLocal();
+    $('#modelName').textContent = own ? state.model.model : e ? e.name : !AI.checked ? 'Connecting' : AI.preview ? 'Preview' : 'No AI yet';
     $('#modelDot').classList.toggle('on', online);
-    $('#modelBtn').title = own ? `${state.model.provider} · ${state.model.model}` : b ? `${b.provider} · ${b.model}` : 'Offline preview';
-    $('#stModel').textContent = online ? `Model: ${own ? state.model.provider : b.provider}` : 'Model: offline';
-    $('#cyState').textContent = online ? 'link online' : 'offline preview';
+    $('#modelBtn').title = own ? `${state.model.provider} · ${state.model.model}` : e ? `${e.name} · ${e.model}` : 'No AI connected';
     if (!$('#settingsModal').hidden) renderSettings();
   }
 
@@ -1745,7 +1421,7 @@
     setTimeout(() => f && f.focus(), 30);
   }
   function closeModals() {
-    $$('.modal').forEach((m) => { m.hidden = true; });
+    $$('.modal').forEach((m) => { m.hidden = true; }); dock(false);
     if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
   }
   function closeAllOverlays() { closeModals(); closePopover(); $('#activity').hidden = true; endTour(); }
@@ -1775,37 +1451,33 @@
       (v) => { state.mode = v; $('#modeName').textContent = v; toast(`${v} mode`); log(`Mode set to ${v}`); });
   }
   function modelMenu(a) {
-    const opts = [['Auto', AI.backend ? `Built-in AI · ${AI.backend.provider} · ${AI.backend.model}` : 'Offline preview · live AI turns on at your Vercel site']];
-    if (state.model) opts.push([state.model.model, `${state.model.provider} · ${LOCAL_PROVIDERS.includes(state.model.providerId) || AI.key ? 'your model' : 'enter your key again to use it'}`]);
-    popover(a, `<p class="pop-title">Model</p>` + opts.map(([n, d]) => `<button class="pop-item" data-pick="${esc(n)}">${icon('cpu')}<span><b>${esc(n)}</b><small>${esc(d)}</small></span>${state.choice === n ? icon('check', 'chk') : ''}</button>`).join('')
-      + `<button class="pop-item" data-pick="__setup">${icon('key')}<span><b>Use your own model</b><small>Your API key, or LM Studio / Ollama on this computer</small></span></button>`,
-      (v) => { if (v === '__setup') openModel(); else if (v !== 'Auto' && state.model && !LOCAL_PROVIDERS.includes(state.model.providerId) && !AI.key) openModel(); else { state.choice = v; paintModel(); } });
-  }
-  function skinMenu(a) {
-    popover(a, `<p class="pop-title">Interface</p>` + Object.entries(SKINS).map(([k, v]) => `<button class="pop-item" data-pick="${k}"><span class="sw sw-${k}"></span><span><b>${v.name}</b><small>${v.label}</small></span>${state.skin === k ? icon('check', 'chk') : ''}</button>`).join('')
-      + `<div class="pop-sep"></div><button class="pop-item" data-pick="__home">${icon('home')}<span><b>Studio</b><small>Compare all seven interfaces</small></span></button>`,
-      (v) => { location.hash = v === '__home' ? 'studio' : v; });
-  }
-  function plusMenu(a) {
-    popover(a, `<p class="pop-title">Add or create</p>
-      <button class="pop-item" data-pick="files">${icon('clip')}<span><b>Attach files</b><small>Add documents or images as context</small></span></button>
-      <button class="pop-item" data-pick="image">${icon('image')}<span><b>Generate an image</b><small>4 AI variations · free Flux model</small></span></button>
-      <button class="pop-item" data-pick="video">${icon('video')}<span><b>Create a video</b><small>6-second AI motion clip</small></span></button>
-      <button class="pop-item" data-pick="doc">${icon('file')}<span><b>Create a document</b><small>Download as PDF or Word</small></span></button>
-      <button class="pop-item" data-pick="search">${icon('search')}<span><b>Search the web</b><small>People, companies and topics, with sources</small></span></button>`,
+    const ready = (AI.backend && AI.backend.engines) || []; const own = ownModelActive(); const cur = engineNow();
+    const all = [['openai', 'OpenAI', 'GPT chat, code and images', 'OPENAI_API_KEY'], ['anthropic', 'Anthropic', 'Claude chat and code', 'ANTHROPIC_API_KEY'], ['gemini', 'Gemini', 'Google chat and code', 'GEMINI_API_KEY'], ['openrouter', 'OpenRouter', 'Many models with one key', 'OPENROUTER_API_KEY']];
+    const row = ([id, n, d, k]) => { const e = ready.find((x) => x.id === id);
+      return e ? `<button class="pop-item" data-pick="e:${id}">${icon('cpu')}<span><b>${n}</b><small>${esc(e.model)} · ${d}</small></span>${!own && cur && cur.id === id ? icon('check', 'chk') : ''}</button>`
+        : `<div class="pop-item off">${icon('key')}<span><b>${n}</b><small>Not connected. Add ${k} on the server.</small></span></div>`; };
+    popover(a, `<p class="pop-title">AI engine</p>${AI.backend && AI.backend.free ? `<button class="pop-item" data-pick="auto">${icon('spark')}<span><b>Free AI</b><small>Public model, basic quality</small></span>${own ? '' : icon('check', 'chk')}</button>` : ''}${all.map(row).join('')}
+      ${state.model ? `<button class="pop-item" data-pick="own">${icon('cpu')}<span><b>${esc(state.model.model)}</b><small>${esc(state.model.provider)} · your own</small></span>${own ? icon('check', 'chk') : ''}</button>` : ''}
+      <div class="pop-sep"></div><button class="pop-item" data-pick="setup">${icon('sliders')}<span><b>Use your own model</b><small>A key for this tab only, or LM Studio / Ollama</small></span></button>`,
       (v) => {
-        if (v === 'files') { $('#fileInput').click(); return; }
-        $('#prompt').value = { image: 'Generate an image of ', video: 'Create a 6-second video of ', doc: 'Write a document about ', search: 'Search the web for ' }[v];
-        autosize(); const ta = $('#prompt'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+        if (v === 'setup') openModel();
+        else if (v === 'own') { if (!LOCAL_PROVIDERS.includes(state.model.providerId) && !AI.key) openModel(); else { state.choice = state.model.model; paintModel(); } }
+        else { state.choice = 'Auto'; state.engine = v.startsWith('e:') ? v.slice(2) : null; store.set('engine', state.engine); paintModel(); }
       });
   }
-  function notifMenu(a) {
-    $('#bellBtn').classList.remove('has-dot');
-    popover(a, `<p class="pop-title">Notifications</p>
-      <button class="pop-item" data-pick="model">${icon('key')}<span><b>${aiAvailable() ? 'AI is online' : 'Offline preview'}</b><small>${AI.backend ? esc(`${AI.backend.provider} · ${AI.backend.model}`) : usingLocal() ? esc(state.model.provider + ' on this computer') : 'Live AI turns on at your Vercel site'}</small></span></button>
-      <button class="pop-item" data-pick="scheduled">${icon('clock')}<span><b>Weekly status report</b><small>Runs Friday at 16:00</small></span></button>
-      <button class="pop-item" data-pick="team">${icon('users')}<span><b>Amira shared “Design review”</b><small>Team room · 5 min ago</small></span></button>`,
-      (v) => { if (v === 'model') { if (!aiAvailable()) openModel(); } else showSection(v); });
+  function plusMenu(a) {
+    popover(a, `<p class="pop-title">Add to your message</p>
+      <button class="pop-item" data-pick="files">${icon('clip')}<span><b>Attach files</b><small>The AI reads text, code and CSV files</small></span></button>
+      <button class="pop-item" data-pick="folder">${icon('folder')}<span><b>Share a folder's file list</b><small>Names and sizes only</small></span></button>
+      <button class="pop-item" data-pick="video">${icon('video')}<span><b>Make a short clip</b><small>One AI picture with camera movement</small></span></button>
+      <button class="pop-item" data-pick="search">${icon('search')}<span><b>Look something up</b><small>Wikipedia and DuckDuckGo, with sources</small></span></button>`,
+      (v) => {
+        if (v === 'files') { $('#fileInput').click(); return; }
+        if (v === 'folder') { pickFolder(); return; }
+        setStudio(v === 'video' ? 'image' : 'chat');
+        $('#prompt').value = { video: 'A 6-second video of ', search: 'Search the web for ' }[v];
+        autosize(); const ta = $('#prompt'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+      });
   }
 
   /* Command palette */
@@ -1820,16 +1492,16 @@
       { g: 'Actions', label: 'New chat', ico: 'plus', run: newChat, hint: 'N' },
       { g: 'Actions', label: state.model ? 'Change model provider' : 'Set up a model', ico: 'key', run: openModel },
       { g: 'Actions', label: 'Open local folder', ico: 'folder', run: pickFolder },
-      { g: 'Actions', label: 'Generate an image', ico: 'image', run: () => { newChat(); $('#prompt').value = 'Generate an image of '; autosize(); } },
-      { g: 'Actions', label: 'Create a video', ico: 'video', run: () => { newChat(); $('#prompt').value = 'Create a 6-second video of '; autosize(); } },
+      { g: 'Actions', label: 'Generate an image', ico: 'image', run: () => { newChat(); setStudio('image'); } },
+      { g: 'Actions', label: 'Build with code', ico: 'code', run: () => { newChat(); setStudio('code'); } },
+      { g: 'Actions', label: 'Write a document', ico: 'file', run: () => { newChat(); setStudio('doc'); } },
+      { g: 'Actions', label: 'Create a video', ico: 'video', run: () => { newChat(); setStudio('image'); $('#prompt').value = 'A 6-second video of '; autosize(); } },
       { g: 'Actions', label: 'Settings', ico: 'settings', run: () => openSettings() },
-      { g: 'Actions', label: 'Upgrade plan', ico: 'spark', hint: 'Billing', run: () => openSettings('billing') },
+      { g: 'Actions', label: 'Sign out', ico: 'key', run: signOut },
       { g: 'Actions', label: 'Usage', ico: 'gauge', run: () => openSettings('usage') },
       { g: 'Actions', label: 'Guide & tour', ico: 'compass', run: startTour },
       ...Object.entries(SECTIONS).map(([k, s]) => ({ g: 'Go to', label: s.title, ico: s.icon, run: () => showSection(k) })),
-      ...Object.entries(SKINS).map(([k, s]) => ({ g: 'Interface', label: `${s.name} interface`, ico: 'layers', hint: s.label, run: () => { location.hash = k; } })),
-      { g: 'Interface', label: 'Back to studio', ico: 'home', run: () => { location.hash = 'studio'; } },
-      ...(window.CodeFarmPro ? window.CodeFarmPro.paletteItems() : []),
+      ...(window.CerevikPro ? window.CerevikPro.paletteItems() : []),
       ...state.convos.filter((c) => !c.archived).map((c) => ({ g: 'Chats', label: c.title, ico: 'search', hint: relTime(c.updated), run: () => openConvo(c.id) })),
     ];
     return cmds;
@@ -1842,7 +1514,7 @@
     $('#palList').innerHTML = palItems.length ? palItems.map((c, i) => {
       const head = c.g !== g ? `<li class="pal-group" role="presentation">${(g = c.g)}</li>` : '';
       return `${head}<li role="option" data-i="${i}" aria-selected="${i === 0}">${icon(c.ico)}<span>${esc(c.label)}</span>${c.hint ? `<small>${esc(c.hint)}</small>` : ''}</li>`;
-    }).join('') : '<li class="pal-group" role="presentation">No results. Try “chat”, “clay” or “settings”.</li>';
+    }).join('') : '<li class="pal-group" role="presentation">No results. Try “chat”, “image” or “settings”.</li>';
   }
   function palMove(d) {
     if (!palItems.length) return;
@@ -1854,94 +1526,45 @@
 
   /* ---------------- Settings center ----------------
      Left: searchable section list. Right: rows of label + description +
-     control. Every change saves immediately to this browser. Billing has
-     PHP plans with a Monthly / Annual switch and a test-mode checkout. */
+     control. Every change saves immediately to this browser. */
   const PREF_DEFAULTS = {
-    displayName: '', email: '', language: 'English',
-    fontSize: 'Default', reduceMotion: false, sidebarStart: 'Expanded',
+    displayName: '', fontSize: 'Default', reduceMotion: false,
     defaultMode: 'Normal', autoApproveDefault: false, streamReplies: true,
-    capImages: true, capVideo: true, capFiles: true, capWeb: false, capCode: false,
-    notifScheduled: true, notifTeam: true, notifEmail: false, notifSound: false,
-    saveHistory: true, analytics: false,
+    capImages: true, capVideo: true, capWeb: false, saveHistory: true,
     instructions: '', tone: 'Balanced', replyLanguage: 'Match my message',
-    branchPrefix: 'codefarm', labelSessions: true, transcriptView: 'Normal', autoPR: false, prDraft: true, autoFix: false,
   };
   state.prefs = Object.assign({}, PREF_DEFAULTS, store.get('prefs', {}));
-  state.billing = Object.assign({ plan: 'free', cycle: 'monthly', renews: null, invoices: [] }, store.get('billing', {}));
   const savePrefs = () => store.set('prefs', state.prefs);
-  const saveBilling = () => store.set('billing', state.billing);
-
-  const PLANS = [
-    { id: 'free', name: 'Free', blurb: 'For trying the agent with your own key or a local model.', monthly: 0, annual: 0,
-      features: ['50 messages a month', '10 images and 2 videos a month', '1 project', 'Bring your own model key'], limits: { messages: 50, images: 10, videos: 2, storage: 100 } },
-    { id: 'pro', name: 'Pro', blurb: 'For people who use the agent every day.', monthly: 499, annual: 4990, popular: true,
-      features: ['2,000 messages a month', '500 images and 50 videos a month', 'Unlimited projects', 'Scheduled tasks and agents', 'Priority speed'], limits: { messages: 2000, images: 500, videos: 50, storage: 10240 } },
-    { id: 'team', name: 'Team', blurb: 'For teams sharing projects, agents and files.', monthly: 1299, annual: 12990, perSeat: true,
-      features: ['Everything in Pro', '5,000 messages per member', 'Team room and shared projects', 'Admin controls and roles', 'Central billing'], limits: { messages: 5000, images: 1500, videos: 150, storage: 51200 } },
-  ];
-  const peso = (n) => '₱' + n.toLocaleString('en-PH');
-  const planById = (id) => PLANS.find((p) => p.id === id) || PLANS[0];
-  const fmtDate = (t) => new Date(t).toLocaleDateString('en-PH', { day: 'numeric', month: 'short', year: 'numeric' });
 
   const SET_SECTIONS = [
-    { id: 'account', label: 'Account', icon: 'user', rows: [
-      { type: 'input', key: 'displayName', label: 'Display name', desc: 'How the agent addresses you.', placeholder: 'Your name' },
-      { type: 'input', key: 'email', label: 'Email', desc: 'Used for receipts and email notifications.', placeholder: 'you@company.com', inputType: 'email' },
-      { type: 'select', key: 'language', label: 'Interface language', desc: 'Language for menus and labels.', options: ['English', 'Filipino', 'Español', 'العربية'] },
-      { type: 'plan-summary' },
+    { id: 'account', label: 'Admin', icon: 'user', rows: [
+      { type: 'input', key: 'displayName', label: 'Your name', desc: 'Used in the greeting, and so the AI can address you.', placeholder: 'Your name' },
+      { type: 'action', label: 'Sign out', desc: 'Your chats stay saved in this browser.', button: 'Sign out', run: () => { closeModals(); signOut(); } },
     ] },
-    { id: 'billing', label: 'Billing', icon: 'card', rows: [{ type: 'billing' }] },
-    { id: 'usage', label: 'Usage', icon: 'gauge', rows: [{ type: 'usage' }] },
-    { sep: true },
-    { id: 'appearance', label: 'Appearance', icon: 'palette', rows: [
-      { type: 'skins', label: 'Interface', desc: 'Choose one of the six white-label interfaces.' },
-      { type: 'brand', key: 'name', label: 'Product name', desc: 'Replaces “CodeFarm” everywhere.' },
-      { type: 'brand', key: 'tagline', label: 'Subtitle', desc: 'Shown under the product name.' },
-      { type: 'segment', key: 'fontSize', label: 'Text size', desc: 'Scale text and controls.', options: ['Small', 'Default', 'Large'] },
-      { type: 'toggle', key: 'reduceMotion', label: 'Reduce motion', desc: 'Turn off background animation and transitions.' },
-    ] },
-    { id: 'model', label: 'Model', icon: 'cpu', rows: [
+    { id: 'model', label: 'AI', icon: 'cpu', rows: [
       { type: 'model' },
-      { type: 'segment', key: 'defaultMode', label: 'Default response mode', desc: 'Mode new chats start in.', options: ['Normal', 'Plan', 'Quick'] },
-      { type: 'toggle', key: 'autoApproveDefault', label: 'Auto-approve by default', desc: 'Let the agent create and change files without asking first.' },
-      { type: 'toggle', key: 'streamReplies', label: 'Stream replies', desc: 'Show replies word by word as they are written.' },
+      { type: 'segment', key: 'defaultMode', label: 'Response mode', desc: 'Plan outlines the steps first. Quick keeps answers short.', options: ['Normal', 'Plan', 'Quick'] },
+      { type: 'toggle', key: 'capImages', label: 'Images', desc: 'Make images from a description.' },
+      { type: 'toggle', key: 'capVideo', label: 'Clips', desc: 'Make short clips from an AI picture.' },
+      { type: 'toggle', key: 'capWeb', label: 'Look up every question', desc: 'Check Wikipedia and DuckDuckGo before each answer.' },
     ] },
-    { id: 'capabilities', label: 'Capabilities', icon: 'layers', rows: [
-      { type: 'toggle', key: 'capImages', label: 'Image generation', desc: 'Create images from a description.' },
-      { type: 'toggle', key: 'capVideo', label: 'Video generation', desc: 'Create short looping video clips.' },
-      { type: 'toggle', key: 'capFiles', label: 'Workspace files', desc: 'Read files in the folder you open.' },
-      { type: 'toggle', key: 'capWeb', label: 'Web search', desc: 'Look things up online when a model is connected.' },
-      { type: 'toggle', key: 'capCode', label: 'Code execution', desc: 'Run code in a sandbox to check results.' },
+    { id: 'customize', label: 'Style', icon: 'wand', rows: [
+      { type: 'textarea', key: 'instructions', label: 'Custom instructions', desc: 'What should the AI know about you and how you work?', placeholder: 'e.g. I am a designer. Keep answers short and show examples.' },
+      { type: 'segment', key: 'tone', label: 'Detail', desc: 'How much detail replies include.', options: ['Concise', 'Balanced', 'Detailed'] },
+      { type: 'select', key: 'replyLanguage', label: 'Reply language', desc: 'Language the AI answers in.', options: ['Match my message', 'English', 'Filipino', 'Español', 'العربية'] },
     ] },
-    { id: 'notifications', label: 'Notifications', icon: 'bell', rows: [
-      { type: 'toggle', key: 'notifScheduled', label: 'Scheduled task finished', desc: 'Tell me when a scheduled task completes.' },
-      { type: 'toggle', key: 'notifTeam', label: 'Team room activity', desc: 'Mentions and shared chats from teammates.' },
-      { type: 'toggle', key: 'notifEmail', label: 'Email summaries', desc: 'A weekly email of what your agents did.' },
-      { type: 'toggle', key: 'notifSound', label: 'Sound', desc: 'Play a short sound when a reply finishes.' },
+    { id: 'appearance', label: 'Appearance', icon: 'palette', rows: [
+      { type: 'segment', key: 'fontSize', label: 'Text size', desc: 'Scale text and controls.', options: ['Small', 'Default', 'Large'] },
+      { type: 'toggle', key: 'reduceMotion', label: 'Reduce motion', desc: 'Turn off animation.' },
     ] },
-    { id: 'privacy', label: 'Privacy', icon: 'shield', rows: [
+    { id: 'privacy', label: 'Your data', icon: 'shield', rows: [
+      { type: 'usage' },
       { type: 'toggle', key: 'saveHistory', label: 'Save chat history', desc: 'Keep chats in this browser after you close the tab.' },
-      { type: 'toggle', key: 'analytics', label: 'Share usage analytics', desc: 'Send anonymous usage counts to help improve the product.' },
       { type: 'action', label: 'Export chats', desc: 'Download all chats as a JSON file.', button: 'Export', run: () => exportChats() },
       { type: 'action', label: 'Clear all chats', desc: 'Delete every chat from this browser. This can’t be undone.', button: 'Clear chats', danger: true, run: () => clearChats() },
     ] },
-    { sep: true },
-    { id: 'customize', label: 'Customize', icon: 'wand', rows: [
-      { type: 'textarea', key: 'instructions', label: 'Custom instructions', desc: 'What should the agent know about you and how you work?', placeholder: 'e.g. I run a small logistics company in Cebu. Keep answers short and use pesos.' },
-      { type: 'segment', key: 'tone', label: 'Response style', desc: 'How much detail replies include.', options: ['Concise', 'Balanced', 'Detailed'] },
-      { type: 'select', key: 'replyLanguage', label: 'Reply language', desc: 'Language the agent answers in.', options: ['Match my message', 'English', 'Filipino', 'Español'] },
-    ] },
-    { id: 'code', label: 'Code', icon: 'code', rows: [
-      { type: 'input', key: 'branchPrefix', label: 'Branch prefix', desc: 'Added to the start of every branch name the agent creates.', placeholder: 'codefarm' },
-      { type: 'toggle', key: 'labelSessions', label: 'Label sessions by status', desc: 'Mark each session as blocked, ready for review, or done.' },
-      { type: 'segment', key: 'transcriptView', label: 'Default transcript view', desc: 'How much detail new sessions show.', options: ['Normal', 'Thinking', 'Verbose'] },
-      { type: 'heading', label: 'Pull requests' },
-      { type: 'toggle', key: 'autoPR', label: 'Open pull requests automatically', desc: 'Open a pull request as soon as the agent pushes changes.' },
-      { type: 'toggle', key: 'prDraft', label: 'Open as draft', desc: 'Pull requests the agent opens start as drafts instead of ready for review.', sub: true, dependsOn: 'autoPR' },
-      { type: 'toggle', key: 'autoFix', label: 'Auto-fix pull requests', desc: 'Fix failing checks and answer review comments.' },
-    ] },
   ];
-  let setSection = 'account', checkout = null;
+  let setSection = 'account';
 
   function rowHTML(r) {
     const P = state.prefs;
@@ -1950,7 +1573,6 @@
     switch (r.type) {
       case 'heading': return `<h3 class="set-heading">${esc(r.label)}</h3>`;
       case 'input': return `<div class="set-row">${head()}<input class="set-input" id="${id}" type="${r.inputType || 'text'}" data-pref="${r.key}" value="${esc(P[r.key])}" placeholder="${esc(r.placeholder || '')}" aria-label="${esc(r.label)}"></div>`;
-      case 'brand': return `<div class="set-row">${head()}<input class="set-input" id="${id}" data-brandkey="${r.key}" value="${esc(state.brand[r.key])}" maxlength="${r.key === 'name' ? 28 : 32}" aria-label="${esc(r.label)}"></div>`;
       case 'textarea': return `<div class="set-row stack">${head()}<textarea class="set-input set-area" id="${id}" data-pref="${r.key}" rows="4" placeholder="${esc(r.placeholder || '')}" aria-label="${esc(r.label)}">${esc(P[r.key])}</textarea></div>`;
       case 'select': return `<div class="set-row">${head()}<select class="set-input set-select" id="${id}" data-pref="${r.key}" aria-label="${esc(r.label)}">${r.options.map((o) => `<option${o === P[r.key] ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
       case 'toggle': {
@@ -1959,116 +1581,24 @@
       }
       case 'segment': return `<div class="set-row">${head()}<div class="segmented" role="radiogroup" aria-label="${esc(r.label)}">${r.options.map((o) => `<button type="button" role="radio" aria-checked="${o === P[r.key]}" data-seg="${r.key}" data-val="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
       case 'action': return `<div class="set-row">${head()}<button type="button" class="${r.danger ? 'btn-ghost danger' : 'btn-ghost'}" data-setaction="${esc(r.label)}">${esc(r.button)}</button></div>`;
-      case 'skins': return `<div class="set-row stack">${head()}<div class="set-skins">${Object.entries(SKINS).map(([k, v]) => `<button type="button" class="set-skin${state.skin === k ? ' on' : ''}" data-skinpick="${k}"><span class="sp sp-${k}"></span><b>${v.name}</b><small>${v.label}</small></button>`).join('')}</div></div>`;
       case 'model': {
-        const own = ownModelActive(), b = AI.backend;
-        return `<div class="set-row"><div class="set-text"><b>Model</b><small>${own ? `Using your ${esc(state.model.provider)} model · ${esc(state.model.model)}` : b ? `Built-in AI is online · ${esc(b.provider)} · ${esc(b.model)}${b.free ? ' (free)' : ''}` : 'Offline preview here. Live AI turns on automatically on your Vercel site.'}</small></div><button type="button" class="btn-ghost" data-setaction="model">${own ? 'Use built-in AI' : 'Use your own model'}</button></div>`;
+        const own = ownModelActive(), e = engineNow(), im = AI.backend && AI.backend.images;
+        return `<div class="set-row"><div class="set-text"><b>Engine</b><small>${own ? `Your own ${esc(state.model.provider)} model · ${esc(state.model.model)}` : e ? `${esc(e.name)} · ${esc(e.model)}` : 'No AI is connected here.'}${im ? ` · images by ${esc(im.model)}` : ''}</small></div><button type="button" class="btn-ghost" data-setaction="model">${own ? 'Disconnect' : 'Use your own'}</button></div>`;
       }
-      case 'plan-summary': {
-        const pl = planById(state.billing.plan);
-        return `<div class="set-row"><div class="set-text"><b>Plan</b><small>${pl.name}${pl.id !== 'free' ? ` · ${state.billing.cycle === 'annual' ? 'Annual' : 'Monthly'} · renews ${fmtDate(state.billing.renews)}` : ' · upgrade any time'}</small></div><button type="button" class="${pl.id === 'free' ? 'btn-primary' : 'btn-ghost'}" data-gosec="billing">${pl.id === 'free' ? 'Upgrade' : 'Manage'}</button></div>`;
-      }
-      case 'billing': return billingHTML();
       case 'usage': return usageHTML();
       default: return '';
     }
   }
-  const rowText = (r) => [r.label, r.desc, r.type === 'billing' ? 'plan subscription upgrade monthly annual pro team free invoice payment peso php gcash maya' : '', r.type === 'usage' ? 'usage messages images videos storage limit' : '', r.type === 'model' ? 'model provider api key connect' : '', r.type === 'plan-summary' ? 'plan upgrade subscription' : '', r.type === 'skins' ? 'interface skin theme glass clay cyber nebula gold matte' : ''].join(' ').toLowerCase();
-
-  function billingHTML() {
-    const B = state.billing, cur = planById(B.plan);
-    if (checkout) return checkoutHTML();
-    const cyc = B.view || B.cycle || 'monthly';
-    const cards = PLANS.map((p) => {
-      const price = cyc === 'annual' ? p.annual : p.monthly;
-      const perMonth = cyc === 'annual' && p.annual ? Math.round(p.annual / 12) : null;
-      const isCur = p.id === B.plan && (p.id === 'free' || B.cycle === cyc);
-      const btn = isCur ? '<button type="button" class="btn-ghost" disabled>Current plan</button>'
-        : p.id === 'free' ? (B.plan === 'free' ? '<button type="button" class="btn-ghost" disabled>Current plan</button>' : '<button type="button" class="btn-ghost" data-plan="free">Switch to Free</button>')
-        : `<button type="button" class="${p.popular ? 'btn-primary' : 'btn-ghost'}" data-plan="${p.id}">${B.plan === p.id ? `Switch to ${cyc === 'annual' ? 'annual' : 'monthly'}` : `Upgrade to ${p.name}`}</button>`;
-      return `<div class="plan${p.popular ? ' popular' : ''}${isCur ? ' current' : ''}">
-        ${p.popular ? '<span class="plan-badge">Most popular</span>' : ''}
-        <h4>${p.name}</h4><p class="plan-blurb">${p.blurb}</p>
-        <div class="plan-price"><b>${peso(price)}</b><small>${price === 0 ? 'forever' : cyc === 'annual' ? `per ${p.perSeat ? 'member / ' : ''}year` : `per ${p.perSeat ? 'member / ' : ''}month`}</small></div>
-        <p class="plan-note">${perMonth ? `${peso(perMonth)}/month billed yearly · save ${peso(p.monthly * 12 - p.annual)}` : p.monthly ? 'Billed monthly · cancel any time' : 'No card needed'}</p>
-        ${btn}
-        <ul>${p.features.map((f) => `<li>${icon('check')}${esc(f)}</li>`).join('')}</ul>
-      </div>`;
-    }).join('');
-    const inv = B.invoices.length
-      ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead><tbody>${B.invoices.map((i) => `<tr><td>${fmtDate(i.date)}</td><td>${esc(i.desc)}</td><td>${peso(i.amount)}</td><td><span class="pill on">${esc(i.status)}</span></td></tr>`).join('')}</tbody></table></div>`
-      : '<p class="set-empty">No invoices yet. They appear here after you upgrade.</p>';
-    return `<div class="billing">
-      <div class="bill-current">
-        <div><small>Current plan</small><b>${cur.name}${cur.id !== 'free' ? ` · ${B.cycle === 'annual' ? 'Annual' : 'Monthly'}` : ''}</b>
-        <span>${cur.id === 'free' ? 'Free forever. Upgrade for more messages, images and video.' : `${peso(B.cycle === 'annual' ? cur.annual : cur.monthly)} ${B.cycle === 'annual' ? 'per year' : 'per month'} · renews ${fmtDate(B.renews)} · ${esc(B.method || '')}`}</span></div>
-        ${cur.id !== 'free' ? '<button type="button" class="btn-ghost danger" data-billing="cancel">Cancel subscription</button>' : ''}
-      </div>
-      <div class="cycle" role="radiogroup" aria-label="Billing cycle">
-        <button type="button" role="radio" aria-checked="${cyc === 'monthly'}" data-cycle="monthly">Monthly</button>
-        <button type="button" role="radio" aria-checked="${cyc === 'annual'}" data-cycle="annual">Annual <em>2 months free</em></button>
-      </div>
-      <div class="plans">${cards}</div>
-      <p class="set-fine">Prices in Philippine pesos (PHP), VAT inclusive. These are sample prices for this white-label build; set your own in <code>assets/app.js</code>.</p>
-      <h3 class="set-heading">Billing history</h3>
-      ${inv}
-    </div>`;
-  }
-
-  function checkoutHTML() {
-    const p = planById(checkout.plan), cyc = checkout.cycle;
-    const amount = cyc === 'annual' ? p.annual : p.monthly;
-    const methods = [['GCash', 'Pay with your GCash wallet'], ['Maya', 'Pay with your Maya wallet'], ['Card', 'Visa, Mastercard or JCB'], ['Bank transfer', 'BPI, BDO, UnionBank and more']];
-    if (checkout.done) {
-      return `<div class="checkout done"><span class="co-ok">${icon('check')}</span><h4>You’re on ${p.name}</h4>
-        <p>${peso(amount)} ${cyc === 'annual' ? 'per year' : 'per month'} · renews ${fmtDate(state.billing.renews)}. A receipt was added to your billing history.</p>
-        <button type="button" class="btn-primary" data-billing="done">Back to billing</button></div>`;
-    }
-    return `<div class="checkout">
-      <button type="button" class="co-back" data-billing="back">${icon('left')}Plans</button>
-      <h4>Upgrade to ${p.name}</h4>
-      <div class="co-grid">
-        <div class="co-summary">
-          <div class="co-line"><span>${p.name} plan · ${cyc === 'annual' ? 'Annual' : 'Monthly'}</span><b>${peso(amount)}</b></div>
-          ${cyc === 'annual' ? `<div class="co-line muted"><span>You save vs monthly</span><span>−${peso(p.monthly * 12 - p.annual)}</span></div>` : ''}
-          <div class="co-line muted"><span>VAT (12%, included)</span><span>${peso(Math.round(amount - amount / 1.12))}</span></div>
-          <div class="co-line total"><span>Due today</span><b>${peso(amount)}</b></div>
-          <small>Renews ${cyc === 'annual' ? 'every year' : 'every month'} until you cancel.</small>
-        </div>
-        <div class="co-methods" role="radiogroup" aria-label="Payment method">
-          ${methods.map(([m, d]) => `<button type="button" role="radio" class="co-method" aria-checked="${checkout.method === m}" data-method="${m}"><b>${m}</b><small>${d}</small></button>`).join('')}
-        </div>
-      </div>
-      <p class="co-test">${icon('shield')}Test mode: no payment is taken and no card details are collected. Connect a payment provider such as PayMongo or Stripe to charge real payments.</p>
-      <div class="co-actions"><button type="button" class="btn-ghost" data-billing="back">Cancel</button><button type="button" class="btn-primary" data-billing="pay"${checkout.paying ? ' disabled' : ''}>${checkout.paying ? 'Processing…' : `Pay ${peso(amount)} with ${esc(checkout.method)}`}</button></div>
-    </div>`;
-  }
-
+  const rowText = (r) => [r.label, r.desc, r.type === 'usage' ? 'usage messages images storage' : '', r.type === 'model' ? 'model engine provider api key connect' : ''].join(' ').toLowerCase();
   function usageHTML() {
-    const lim = planById(state.billing.plan).limits;
     const msgs = state.convos.reduce((n, c) => n + c.messages.filter((m) => m.role === 'user').length, 0);
-    const imgs = state.artifacts.filter((a) => a.kind === 'png' && a.gen).length;
-    const vids = state.artifacts.filter((a) => a.kind === 'webm' && a.gen).length;
-    let bytes = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('codefarm:')) bytes += (localStorage.getItem(k) || '').length * 2; } } catch { /* storage unavailable */ }
-    const mb = bytes / 1048576;
-    const meter = (label, used, max, unit = '') => {
-      const pct = Math.min(100, (used / max) * 100);
-      return `<div class="meter${pct >= 80 ? ' warn' : ''}"><div class="meter-top"><b>${label}</b><span>${unit === 'MB' ? used.toFixed(2) : used.toLocaleString()} / ${max.toLocaleString()}${unit ? ' ' + unit : ''}</span></div><div class="meter-bar"><i style="width:${Math.max(pct, 1.5)}%"></i></div></div>`;
-    };
-    const reset = new Date(); reset.setMonth(reset.getMonth() + 1, 1);
-    return `<div class="usage">
-      <p class="set-fine">${planById(state.billing.plan).name} plan · resets ${fmtDate(reset)}</p>
-      ${meter('Messages', msgs, lim.messages)}
-      ${meter('Images', imgs, lim.images)}
-      ${meter('Videos', vids, lim.videos)}
-      ${meter('Storage', mb, lim.storage, 'MB')}
-      ${state.billing.plan === 'free' ? '<div class="set-row"><div class="set-text"><b>Need more?</b><small>Pro gives you 40× more messages and 50× more images.</small></div><button type="button" class="btn-primary" data-gosec="billing">See plans</button></div>' : ''}
-    </div>`;
+    const imgs = state.artifacts.filter((a) => a.kind === 'png').length, code = state.artifacts.filter((a) => a.code).length;
+    return `<div class="tally">${[[state.convos.length, 'chats'], [msgs, 'messages'], [imgs, 'image sets'], [code, 'code files']].map(([n, l]) => `<span><b>${n}</b>${l}</span>`).join('')}</div>`;
   }
 
   function renderSettings() {
     const q = ($('#setSearch').value || '').trim().toLowerCase();
-    $('#setNav').innerHTML = SET_SECTIONS.map((s) => s.sep ? '<hr>' : `<button type="button" class="set-nav-item${!q && s.id === setSection ? ' active' : ''}" data-sec="${s.id}">${icon(s.icon)}<span>${s.label}</span>${s.id === 'billing' && state.billing.plan === 'free' ? '<em>Upgrade</em>' : ''}</button>`).join('');
+    $('#setNav').innerHTML = SET_SECTIONS.map((s) => s.sep ? '<hr>' : `<button type="button" class="set-nav-item${!q && s.id === setSection ? ' active' : ''}" data-sec="${s.id}">${icon(s.icon)}<span>${s.label}</span></button>`).join('');
     const secs = q ? SET_SECTIONS.filter((s) => !s.sep) : SET_SECTIONS.filter((s) => s.id === setSection);
     let html = '';
     for (const s of secs) {
@@ -2081,7 +1611,7 @@
   }
   function openSettings(section) {
     if (section && typeof section === 'string') setSection = section;
-    checkout = null; $('#setSearch').value = '';
+    $('#setSearch').value = '';
     renderSettings(); openModal('settingsModal');
   }
   function setPref(key, val) {
@@ -2094,7 +1624,7 @@
     document.body.classList.toggle('calm', !!P.reduceMotion);
     if (!changed || changed === 'defaultMode') { state.mode = P.defaultMode; $('#modeName').textContent = P.defaultMode; }
     if (!changed || changed === 'autoApproveDefault') { state.auto = !!P.autoApproveDefault; $('#autoBtn').setAttribute('aria-pressed', state.auto); }
-    if (changed === 'saveHistory' && !P.saveHistory) { try { localStorage.removeItem('codefarm:convos'); } catch { /* storage unavailable */ } }
+    if (changed === 'saveHistory' && !P.saveHistory) { try { localStorage.removeItem('cerevik:convos'); } catch { /* storage unavailable */ } }
     if (changed === 'saveHistory' && P.saveHistory) save();
   }
   function exportChats() {
@@ -2114,19 +1644,17 @@
 
   function bindSettings() {
     $('#setSearch').addEventListener('input', renderSettings);
-    $('#setNav').addEventListener('click', (e) => { const b = e.target.closest('[data-sec]'); if (!b) return; setSection = b.dataset.sec; checkout = null; $('#setSearch').value = ''; renderSettings(); });
+    $('#setNav').addEventListener('click', (e) => { const b = e.target.closest('[data-sec]'); if (!b) return; setSection = b.dataset.sec; $('#setSearch').value = ''; renderSettings(); });
     const body = $('#setBody');
     body.addEventListener('input', (e) => {
       const el = e.target;
       if (el.dataset.pref && el.tagName !== 'SELECT') { state.prefs[el.dataset.pref] = el.value; savePrefs(); }
-      if (el.dataset.brandkey) { state.brand[el.dataset.brandkey] = el.value.trim() || DEFAULT_BRAND[el.dataset.brandkey]; store.set('brand', state.brand); applyBrand(); }
     });
     body.addEventListener('change', (e) => {
       const el = e.target;
       if (el.tagName === 'SELECT' && el.dataset.pref) { setPref(el.dataset.pref, el.value); toast('Saved'); }
       if (el.dataset.pref && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) toast('Saved');
       if (el.dataset.pref === 'displayName') paintGreeting();
-      if (el.dataset.brandkey) toast('Brand updated');
     });
     body.addEventListener('click', async (e) => {
       const t = e.target;
@@ -2134,10 +1662,6 @@
       if (sw && !sw.disabled) { const k = sw.dataset.pref; setPref(k, !state.prefs[k]); const scroll = body.scrollTop; renderSettings(); body.scrollTop = scroll; return; }
       const seg = t.closest('[data-seg]');
       if (seg) { setPref(seg.dataset.seg, seg.dataset.val); $$(`[data-seg="${seg.dataset.seg}"]`, body).forEach((b) => b.setAttribute('aria-checked', b === seg)); return; }
-      const sk = t.closest('[data-skinpick]');
-      if (sk) { location.hash = sk.dataset.skinpick; setTimeout(() => openSettings('appearance'), 60); return; }
-      const go = t.closest('[data-gosec]');
-      if (go) { setSection = go.dataset.gosec; checkout = null; $('#setSearch').value = ''; renderSettings(); return; }
       const act = t.closest('[data-setaction]');
       if (act) {
         const k = act.dataset.setaction;
@@ -2149,46 +1673,8 @@
         if (cf.dataset.confirm === 'yes') { const n = state.convos.length; state.convos = []; state.current = null; save(); newChat(); toast(`Deleted ${n} chats`, 'trash'); log('Cleared all chats'); }
         renderSettings(); return;
       }
-      const cy = t.closest('[data-cycle]');
-      if (cy) { state.billing.view = cy.dataset.cycle; renderSettings(); return; }
-      const pl = t.closest('[data-plan]');
-      if (pl) {
-        if (pl.dataset.plan === 'free') { state.billing.plan = 'free'; state.billing.renews = null; state.billing.method = ''; saveBilling(); checkout = null; toast('Switched to the Free plan'); log('Plan changed to Free'); renderSettings(); return; }
-        checkout = { plan: pl.dataset.plan, cycle: state.billing.view || 'monthly', method: 'GCash' }; renderSettings(); return;
-      }
-      const m = t.closest('[data-method]');
-      if (m) { checkout.method = m.dataset.method; renderSettings(); return; }
-      const bl = t.closest('[data-billing]');
-      if (!bl) return;
-      const a = bl.dataset.billing;
-      if (a === 'back' || a === 'done') { checkout = null; renderSettings(); return; }
-      if (a === 'pay') {
-        checkout.paying = true; renderSettings();
-        await sleep(reduced ? 50 : 1300);
-        const p = planById(checkout.plan); const amount = checkout.cycle === 'annual' ? p.annual : p.monthly;
-        const renews = new Date(); if (checkout.cycle === 'annual') renews.setFullYear(renews.getFullYear() + 1); else renews.setMonth(renews.getMonth() + 1);
-        Object.assign(state.billing, { plan: p.id, cycle: checkout.cycle, view: checkout.cycle, renews: renews.getTime(), method: checkout.method });
-        state.billing.invoices.unshift({ date: now(), desc: `${p.name} plan · ${checkout.cycle === 'annual' ? 'Annual' : 'Monthly'} (${checkout.method})`, amount, status: 'Paid · test' });
-        saveBilling(); paintPlan(); checkout.paying = false; checkout.done = true; renderSettings();
-        toast(`Upgraded to ${p.name}`, 'check'); log(`Upgraded to ${p.name} (${checkout.cycle}, test mode)`);
-        return;
-      }
-      if (a === 'cancel') {
-        const row = bl.closest('.bill-current');
-        if (!row.querySelector('.set-confirm')) row.insertAdjacentHTML('beforeend', `<div class="set-confirm"><span>Cancel ${planById(state.billing.plan).name}? You keep it until ${fmtDate(state.billing.renews)} in a real setup; in this demo it ends now.</span><button type="button" class="btn-ghost" data-billing="keep">Keep plan</button><button type="button" class="btn-danger" data-billing="confirm-cancel">Cancel plan</button></div>`);
-        return;
-      }
-      if (a === 'keep') { renderSettings(); return; }
-      if (a === 'confirm-cancel') { state.billing.plan = 'free'; state.billing.renews = null; saveBilling(); paintPlan(); toast('Subscription cancelled'); log('Subscription cancelled'); renderSettings(); }
     });
   }
-  function paintPlan() {
-    const p = planById(state.billing.plan);
-    $('#planName').textContent = `${p.name} plan`;
-    $('#planCta').textContent = p.id === 'free' ? 'Upgrade' : 'Manage';
-    $('#planChip').classList.toggle('paid', p.id !== 'free');
-  }
-
   /* Folder & files */
   function pickFolder() { $('#folderInput').click(); }
   function onFolder(e) {
@@ -2240,13 +1726,10 @@
 
   /* ---------------- Tour ---------------- */
   const TOUR = [
-    { sel: '.sidebar', title: 'Your workspace', text: 'Start new chats, find recent ones, and jump to Code, Projects, Artifacts, Scheduled tasks, the Team room and Agents.' },
-    { sel: '#roleBtn', title: 'Job model', text: 'Pick a role such as Accountant, Tax Associate or Agronomist. The AI takes on that role, and the quick actions and tools below the message box change to match it.' },
-    { sel: '#proKit', title: 'Role tools', text: 'Each role has working calculators and tools. Results update as you type; ask the AI to explain them, copy them or save them to Artifacts.' },
-    { sel: '#modelBtn', title: 'Model', text: 'Auto uses the built-in AI. Choose “Use your own model” to plug in your own API key or a local model.' },
-    { sel: '.composer', title: 'Ask anything', text: 'Attach files, generate images and videos with the + button, pick a folder, switch modes, use your voice and choose whether the agent can act without asking.' },
-    { sel: '.skin-btn', title: 'Switch interface', text: 'Jump between all seven interfaces at any time. Your chats and settings come with you.' },
-    { sel: '.home-btn', title: 'Back home', text: 'Return to the studio home page to compare and choose another interface.' },
+    { sel: '.sidebar', title: 'Your workspace', text: 'Start a chat, jump to images or code, and find everything you have made in the Library. The top button folds this into a slim bar.' },
+    { sel: '#studioTabs', title: 'Pick what to make', text: 'Chat, Image, Code or Document. The message box changes to match.' },
+    { sel: '#roleBtn', title: 'Role', text: 'Choose a role such as Accountant or Developer. The AI answers in that role, and its calculators appear on the home page.' },
+    { sel: '#modelBtn', title: 'AI engine', text: 'Switch between OpenAI, Claude and Gemini once their keys are on the server.' },
   ];
   let tourI = -1;
   function startTour() {
@@ -2274,25 +1757,6 @@
   }
   function endTour() { $('#tour').hidden = true; tourI = -1; }
 
-  /* ---------------- Studio launcher ---------------- */
-  function initStudio() {
-    $('#wlName').value = state.brand.name === DEFAULT_BRAND.name ? '' : state.brand.name;
-    $('#wlTag').value = state.brand.tagline === DEFAULT_BRAND.tagline ? '' : state.brand.tagline;
-    $('#wlForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      state.brand.name = $('#wlName').value.trim() || DEFAULT_BRAND.name;
-      state.brand.tagline = $('#wlTag').value.trim() || DEFAULT_BRAND.tagline;
-      store.set('brand', state.brand); applyBrand();
-      toast(`Name set to ${state.brand.name}`);
-    });
-    $('#wlReset').addEventListener('click', () => {
-      state.brand = Object.assign({}, DEFAULT_BRAND); store.set('brand', state.brand);
-      $('#wlName').value = ''; $('#wlTag').value = ''; applyBrand();
-      toast('Reset to CodeFarm');
-    });
-    $('#copyLogo').addEventListener('click', () => copy(STANDALONE_LOGO, 'Logo SVG copied'));
-  }
-
   /* ---------------- Events ---------------- */
   function bind() {
     document.addEventListener('click', (e) => {
@@ -2312,15 +1776,18 @@
       const rm = e.target.closest('[data-rm]');
       const pal = e.target.closest('#palList [role=option]');
       const inPopover = e.composedPath().includes($('#popover'));
-      if (!inPopover && !e.target.closest('[data-action$="-menu"], [data-action="notifications"], [data-convo-menu]')) closePopover();
+      if (!inPopover && !e.target.closest('[data-action$="-menu"], [data-convo-menu]')) closePopover();
       if (inPopover) return;
-      if (e.target.closest('.home-btn')) { closeNav(); }
       if (pal) { palRun(+pal.dataset.i); return; }
       if (rm) { state.attachments.splice(+rm.dataset.rm, 1); renderAttachments(); return; }
       if (art) { showSection('artifacts'); renderSection('artifacts', art.dataset.artifact); return; }
       if (conv) { openConvo(conv.dataset.convo); return; }
       if (sec) { showSection(sec.dataset.section); return; }
       if (e.target.classList.contains('modal')) { closeModals(); return; }
+      const stu = e.target.closest('[data-studio]');
+      if (stu) { if (stu.dataset.fresh) newChat(); setStudio(stu.dataset.studio); closeNav(); return; }
+      const sh = e.target.closest('[data-shot]');
+      if (sh) { const [k, v] = sh.dataset.shot.split(':'); state.shot[k] = k === 'n' ? +v : v; store.set('shot', state.shot); paintStudio(); return; }
       if (!a) return;
       const act = a.dataset.action;
       const map = {
@@ -2333,7 +1800,6 @@
         'setup-model': openModel,
         'close-modal': closeModals,
         'settings': () => openSettings(),
-        'upgrade': () => openSettings('billing'),
         'palette': openPalette,
         'tour': startTour,
         'tour-next': nextTour,
@@ -2341,10 +1807,10 @@
         'open-folder': pickFolder,
         'attach': () => $('#fileInput').click(),
         'mode-menu': () => modeMenu(a),
-        'skin-menu': () => skinMenu(a),
         'plus-menu': () => plusMenu(a),
         'model-menu': () => modelMenu(a),
-        'notifications': () => notifMenu(a),
+        'sign-out': signOut,
+        'gate-preview': () => enter(true),
         'mic': toggleMic,
         'share': () => copy(location.href, 'Link copied'),
         'activity': () => { const d = $('#activity'); d.hidden = !d.hidden; if (!d.hidden) renderLog(); },
@@ -2352,15 +1818,15 @@
         'auto': () => { state.auto = !state.auto; a.setAttribute('aria-pressed', state.auto); toast(state.auto ? 'Auto-approve on: the agent acts without asking' : 'Auto-approve off: the agent asks first'); log(`Auto-approve ${state.auto ? 'on' : 'off'}`); },
       };
       if (map[act]) { e.preventDefault(); map[act](); }
-      else if (window.CodeFarmPro && window.CodeFarmPro.action(act, a)) e.preventDefault();
+      else if (window.CerevikPro && window.CerevikPro.action(act, a)) e.preventDefault();
     });
 
     $('#composer').addEventListener('submit', (e) => { e.preventDefault(); send(); });
-    $('#prompt').addEventListener('input', () => { autosize(); Core.listen(); });
+    $('#prompt').addEventListener('input', () => { autosize(); });
     $('#prompt').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!AI.ctrl) send(); }
     });
-    $$('.suggest').forEach((b) => b.addEventListener('click', () => send(b.textContent.trim())));
+    $('#gateForm').addEventListener('submit', signIn);
     $('#recentSearch').addEventListener('input', renderRecents);
     $('#recents').addEventListener('contextmenu', (e) => {
       const row = e.target.closest('[data-row]'); if (!row) return;
@@ -2394,8 +1860,7 @@
         else closeNav();
       }
     });
-    window.addEventListener('resize', () => { closePopover(); if (tourI >= 0) { tourI--; nextTour(); } });
-    window.addEventListener('hashchange', route);
+    window.addEventListener('resize', () => { closePopover(); if (!canDock()) dock(false); if (tourI >= 0) { tourI--; nextTour(); } });
   }
 
   /* ---------------- Init ---------------- */
@@ -2403,20 +1868,16 @@
   if (store.get('collapsed', false) && !window.matchMedia('(max-width: 860px)').matches) $('#app').classList.add('collapsed');
   bind();
   applyPrefs();
-  paintPlan();
-  initStudio();
-  paintModel();
-  checkBackend();
   window.addEventListener('load', () => highlight(document));
-  if (window.CodeFarmPro) {
-    window.CodeFarmPro.init({
+  if (window.CerevikPro) {
+    window.CerevikPro.init({
       state, store, $, $$, esc, icon, toast, log, md, sleep, save, send, newChat, openConvo, showSection, renderRecents,
       popover, closePopover, openSettings, openPalette, pickFolder, startTour, autosize, paintLogos, applyBrand, copy, downloadText, openCode,
-      current, aiAvailable: () => aiAvailable(), skins: SKINS,
+      current, aiAvailable: () => aiAvailable(), setStudio, signOut, greeting, isPreview: () => AI.preview,
     });
   }
   renderRecents();
   renderThread();
   log('Session started');
-  route();
+  start();
 })();

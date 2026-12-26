@@ -3,17 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CodeFarm</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="CodeFarm: an AI workspace with job models (Accountant, Tax Associate, Finance, Legal, Marketing, Sales, HR, Operations, Developer, Agronomist) and seven interfaces.">
-<link rel="icon" href="assets/logo/codefarm-mark.svg" type="image/svg+xml">
+<title>Cerevik Pro</title>
+<meta name="claude:search" content="Cerevik Pro is a private AI workspace. It has a chat home page, modes for images, code and documents, a library of saved work, and calculators for different job roles, in dark green with a petal logo.">
+<meta name="description" content="Cerevik Pro: a private AI workspace for chat, code, images and documents.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/logo/cerevik-petals.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Chakra+Petch:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Fredoka:wght@400..700&family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400..700&family=Jost:wght@300..600&family=Manrope:wght@400..800&family=Nunito:wght@400..900&family=Sora:wght@300..700&family=Unbounded:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Noto+Sans:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap">
 <link rel="stylesheet" href="assets/styles.css">
 <link rel="stylesheet" href="assets/pro.css">
+<link rel="stylesheet" href="assets/cerevik.css">
 </head>
-<body data-skin="home">
+<body data-skin="pro" class="in-app">
 
 <!-- Icon sprite (Lucide-style strokes) -->
 <svg class="sprite" aria-hidden="true" focusable="false">
@@ -87,241 +89,58 @@
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
 </svg>
 
-<!-- Ambient decor for each skin -->
-<div class="decor decor-glass" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="blob b4"></i><i class="grain"></i></div>
-<div class="decor decor-clay" aria-hidden="true"><i class="puff p1"></i><i class="puff p2"></i><i class="puff p3"></i><i class="puff p4"></i></div>
-<div class="decor decor-cyber" aria-hidden="true"><i class="grid"></i><i class="sweep"></i><i class="scan"></i></div>
-<div class="decor decor-nebula" aria-hidden="true"><i class="stars s1"></i><i class="stars s2"></i><i class="orb"></i><i class="ring"></i></div>
-<div class="decor decor-gold" aria-hidden="true"><i class="glow"></i></div>
-<div class="decor decor-pro" aria-hidden="true"><i class="glow g1"></i><i class="glow g2"></i></div>
-<div class="decor decor-matte" aria-hidden="true"><i class="vignette"></i><canvas class="trails" id="matteTrails"></canvas><i class="noise"></i></div>
-
-<!-- ============ WHITE-LABEL STUDIO (launcher) ============ -->
-<section id="launcher" class="studio">
-  <header class="studio-bar">
-    <a class="studio-brand" href="#studio" aria-label="CodeFarm Studio home">
-      <span class="logo" data-logo="34"></span>
-      <span class="studio-brand-text"><b data-brand="name">CodeFarm</b><small>White-label Studio</small></span>
-    </a>
-    <nav class="studio-links" aria-label="Interfaces">
-      <a href="#pro">Pro</a><a href="#glass">Glass</a><a href="#clay">Clay</a><a href="#cyber">Cyber</a><a href="#nebula">Nebula</a><a href="#gold">Gold</a><a href="#matte">Matte</a>
-    </nav>
-  </header>
-
-  <div class="studio-hero">
-    <p class="eyebrow">Interface studio · 7 skins · 1 agent</p>
-    <h1>Choose how <span data-brand="name">CodeFarm</span> looks.</h1>
-    <p class="lede">Every skin runs the same agent: chat, image and video generation, workspace files, projects, artifacts, schedules, team room and agents. Open one to try it, then set your own brand name below.</p>
+<!-- Sign in -->
+<section id="gate" class="gate" hidden aria-labelledby="gate-h">
+  <div class="gate-art" aria-hidden="true"><span class="logo" data-logo="420"></span></div>
+  <div class="gate-card">
+    <div class="gate-brand"><span class="logo" data-logo="46"></span><b>CEREVIK <em>PRO</em></b></div>
+    <h1 id="gate-h">Admin sign in</h1>
+    <form id="gateForm">
+      <label for="gateUser">User name</label>
+      <input id="gateUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="gatePass">Password</label>
+      <input id="gatePass" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn-primary" id="gateGo" type="submit">Sign in</button>
+    </form>
+    <div id="gatePreview" hidden>
+      <p>This is the design preview. The admin sign-in and the AI work once the app runs on its server.</p>
+      <button class="btn-primary" type="button" data-action="gate-preview">Open the preview</button>
+    </div>
+    <p class="form-error" id="gateError" role="alert"></p>
   </div>
-
-  <div class="skin-cards">
-    <a class="skin-card sc-pro featured" href="#pro">
-      <div class="sc-preview">
-        <div class="mini mini-pro">
-          <div class="m-side"><span class="m-logo"></span><i></i><i></i><i class="s"></i><i></i><i></i><i></i></div>
-          <div class="m-main"><b class="m-title">What will you create today?</b><span class="m-input"><i></i></span><span class="m-tiles"><i></i><i></i><i></i><i></i></span><span class="m-work"><i></i><i></i><i></i></span></div>
-        </div>
-      </div>
-      <div class="sc-body">
-        <div class="sc-head"><h2>Pro</h2><span class="sc-tag">AI workspace · Recommended</span></div>
-        <p>The main workspace: deep navy, job models for ten roles, each with its own quick actions, AI instructions and working tools.</p>
-        <ul class="sc-traits"><li>Job models</li><li>Role tools</li><li>Continue working</li></ul>
-        <span class="sc-cta">Open Pro <svg class="ico"><use href="#i-right"/></svg></span>
-      </div>
-    </a>
-    <a class="skin-card sc-glass" href="#glass">
-      <div class="sc-preview">
-        <div class="mini mini-glass">
-          <i class="mb mb1"></i><i class="mb mb2"></i>
-          <div class="m-side"><span class="m-logo"></span><i></i><i></i><i class="s"></i><i></i><i></i><i></i></div>
-          <div class="m-main"><b class="m-title">Good evening</b><span class="m-card"><i></i><i class="s"></i></span><span class="m-input"><i></i></span><span class="m-chips"><i></i><i></i></span></div>
-        </div>
-      </div>
-      <div class="sc-body">
-        <div class="sc-head"><h2>Glass</h2><span class="sc-tag">Glassmorphism</span></div>
-        <p>Frosted panels float over a slow aurora. Calm and premium, with a serif greeting.</p>
-        <ul class="sc-traits"><li>Backdrop blur</li><li>Aurora light</li><li>Floating panels</li></ul>
-        <span class="sc-cta">Open Glass <svg class="ico"><use href="#i-right"/></svg></span>
-      </div>
-    </a>
-
-    <a class="skin-card sc-clay" href="#clay">
-      <div class="sc-preview">
-        <div class="mini mini-clay">
-          <i class="mp mp1"></i><i class="mp mp2"></i>
-          <div class="m-side"><span class="m-logo"></span><i></i><i></i><i class="s"></i><i></i><i></i><i></i></div>
-          <div class="m-main"><b class="m-title">Good evening</b><span class="m-card"><i></i><i class="s"></i></span><span class="m-input"><i></i></span><span class="m-chips"><i></i><i></i></span></div>
-        </div>
-      </div>
-      <div class="sc-body">
-        <div class="sc-head"><h2>Clay</h2><span class="sc-tag">Claymorphism</span></div>
-        <p>Soft, puffy controls with pastel color-coded tools. Friendly for every team member.</p>
-        <ul class="sc-traits"><li>Soft 3D depth</li><li>Pastel icons</li><li>Rounded type</li></ul>
-        <span class="sc-cta">Open Clay <svg class="ico"><use href="#i-right"/></svg></span>
-      </div>
-    </a>
-
-    <a class="skin-card sc-cyber" href="#cyber">
-      <div class="sc-preview">
-        <div class="mini mini-cyber">
-          <div class="m-side"><span class="m-logo"></span><i></i><i></i><i class="s"></i><i></i><i></i><i></i></div>
-          <div class="m-main"><b class="m-title">GOOD EVENING_</b><span class="m-card"><i></i><i class="s"></i></span><span class="m-input"><i></i></span><span class="m-chips"><i></i><i></i></span></div>
-          <span class="m-status"><i></i>SECURE CHANNEL</span>
-        </div>
-      </div>
-      <div class="sc-body">
-        <div class="sc-head"><h2>Cyber</h2><span class="sc-tag">Cybersecurity</span></div>
-        <p>A security operations console: chamfered panels, live status bar and a secure boot sequence.</p>
-        <ul class="sc-traits"><li>HUD panels</li><li>Live telemetry</li><li>Mono type</li></ul>
-        <span class="sc-cta">Open Cyber <svg class="ico"><use href="#i-right"/></svg></span>
-      </div>
-    </a>
-    <a class="skin-card sc-nebula" href="#nebula">
-      <div class="sc-preview">
-        <div class="mini mini-nebula">
-          <i class="mo"></i><i class="mn"></i>
-          <div class="m-side"><span class="m-logo"></span><i></i><i></i><i class="s"></i><i></i><i></i><i></i></div>
-          <div class="m-main"><b class="m-title">Good evening</b><span class="m-card"><i></i><i class="s"></i></span><span class="m-input"><i></i></span><span class="m-chips"><i></i><i></i></span></div>
-        </div>
-      </div>
-      <div class="sc-body">
-        <div class="sc-head"><h2>Nebula</h2><span class="sc-tag">AI purple</span></div>
-        <p>An interactive neural core you can click, drag and morph between Reason, Create, Analyze and Remember.</p>
-        <ul class="sc-traits"><li>Live neural core</li><li>Shape morphing</li><li>Purple gradients</li></ul>
-        <span class="sc-cta">Open Nebula <svg class="ico"><use href="#i-right"/></svg></span>
-      </div>
-    </a>
-
-    <a class="skin-card sc-gold" href="#gold">
-      <div class="sc-preview">
-        <div class="mini mini-gold">
-          <div class="m-side"><span class="m-logo"></span><i></i><i></i><i class="s"></i><i></i><i></i><i></i></div>
-          <div class="m-main"><b class="m-title">Good Evening</b><span class="m-rule"></span><span class="m-card"><i></i><i class="s"></i></span><span class="m-input"><i></i></span><span class="m-chips"><i></i><i></i></span></div>
-        </div>
-      </div>
-      <div class="sc-body">
-        <div class="sc-head"><h2>Gold</h2><span class="sc-tag">Quiet luxury</span></div>
-        <p>Quiet luxury: warm black, ivory type and an elegant serif, with champagne gold used only where it matters.</p>
-        <ul class="sc-traits"><li>Champagne accents</li><li>Serif display</li><li>Hairline detail</li></ul>
-        <span class="sc-cta">Open Gold <svg class="ico"><use href="#i-right"/></svg></span>
-      </div>
-    </a>
-
-    <a class="skin-card sc-matte" href="#matte">
-      <div class="sc-preview">
-        <div class="mini mini-matte"><i class="mm-trail t1"></i><i class="mm-trail t2"></i>
-          <div class="m-side"><span class="m-logo"></span><i></i><i></i><i class="s"></i><i></i><i></i><i></i></div>
-          <div class="m-main"><b class="m-title">Good evening</b><span class="m-card"><i></i><i class="s"></i></span><span class="m-input"><i></i></span><span class="m-chips"><i></i><i></i></span></div>
-        </div>
-      </div>
-      <div class="sc-body">
-        <div class="sc-head"><h2>Matte</h2><span class="sc-tag">Matte black · Red</span></div>
-        <p>Matte black surfaces with soft depth, signal-red accents and slow red light trails moving in the background.</p>
-        <ul class="sc-traits"><li>Matte black</li><li>Red accents</li><li>Light trails</li></ul>
-        <span class="sc-cta">Open Matte <svg class="ico"><use href="#i-right"/></svg></span>
-      </div>
-    </a>
-  </div>
-
-  <div class="studio-lower">
-    <section class="kit" aria-labelledby="kit-h">
-      <div class="kit-head">
-        <h3 id="kit-h">Logo</h3>
-        <p>The mark is a G drawn as a flame ring, with an orbiting node for the agent. It recolors itself for each of the six skins.</p>
-      </div>
-      <div class="kit-tiles">
-        <figure class="kit-tile kt-home"><span class="logo" data-logo="72"></span><figcaption>Core</figcaption></figure>
-        <figure class="kit-tile kt-pro"><span class="logo" data-logo="72"></span><figcaption>Pro</figcaption></figure>
-        <figure class="kit-tile kt-glass"><span class="logo" data-logo="72"></span><figcaption>Glass</figcaption></figure>
-        <figure class="kit-tile kt-clay"><span class="logo" data-logo="72"></span><figcaption>Clay</figcaption></figure>
-        <figure class="kit-tile kt-cyber"><span class="logo" data-logo="72"></span><figcaption>Cyber</figcaption></figure>
-        <figure class="kit-tile kt-nebula"><span class="logo" data-logo="72"></span><figcaption>Nebula</figcaption></figure>
-        <figure class="kit-tile kt-gold"><span class="logo" data-logo="72"></span><figcaption>Gold</figcaption></figure>
-        <figure class="kit-tile kt-matte"><span class="logo" data-logo="72"></span><figcaption>Matte</figcaption></figure>
-      </div>
-      <div class="kit-wordmark">
-        <span class="logo" data-logo="52"></span>
-        <span class="wm"><b data-brand="name">CodeFarm</b><small data-brand="tagline">Assistant</small></span>
-        <button class="btn-ghost" id="copyLogo" type="button"><svg class="ico"><use href="#i-copy"/></svg>Copy SVG</button>
-      </div>
-    </section>
-
-    <section class="wl" aria-labelledby="wl-h">
-      <h3 id="wl-h">White label</h3>
-      <p>Your name replaces “CodeFarm” across all seven interfaces. It is saved in this browser.</p>
-      <form id="wlForm" class="wl-form" autocomplete="off">
-        <label for="wlName">Product name</label>
-        <input id="wlName" maxlength="28" placeholder="CodeFarm">
-        <label for="wlTag">Subtitle under the name</label>
-        <input id="wlTag" maxlength="32" placeholder="Assistant">
-        <div class="wl-actions">
-          <button class="btn-solid" type="submit">Apply name</button>
-          <button class="btn-ghost" type="button" id="wlReset">Reset to CodeFarm</button>
-        </div>
-      </form>
-    </section>
-  </div>
-
-  <footer class="studio-foot">
-    <span><span data-brand="name">CodeFarm</span> runs on the model you choose. No account is needed.</span>
-    <span>Tip: press <kbd>Ctrl</kbd> <kbd>K</kbd> inside any interface.</span>
-  </footer>
 </section>
 
-<!-- ============ AGENT INTERFACE (shared markup, skinned by CSS) ============ -->
 <div id="app" class="app" hidden>
   <div class="scrim" data-action="close-nav"></div>
 
   <aside class="sidebar" id="sidebar" aria-label="Sidebar">
     <div class="side-head">
-      <div class="brand">
-        <span class="logo" data-logo="30"></span>
-        <span class="brand-text"><b class="brand-name" data-brand="name">CodeFarm</b><small class="brand-sub" data-brand="tagline">Assistant</small></span>
-      </div>
-      <button class="icon-btn" data-action="toggle-sidebar" aria-label="Collapse sidebar" title="Collapse sidebar"><svg class="ico"><use href="#i-panel"/></svg></button>
+      <button class="brand" data-action="overview" aria-label="Cerevik Pro home"><span class="logo" data-logo="36"></span><span class="brand-text"><b class="brand-name">CEREVIK</b><small class="brand-sub">PRO</small></span></button>
+      <button class="icon-btn side-fold" data-action="toggle-sidebar" aria-label="Fold or unfold the sidebar" title="Fold or unfold"><svg class="ico"><use href="#i-panel"/></svg></button>
     </div>
-
+    <div class="side-make" role="group" aria-label="Start something new">
+      <button class="new-chat" data-action="new-chat" title="New chat"><span class="nc-plus"><svg class="ico"><use href="#i-plus"/></svg></span><span class="ni-label">New chat</span></button>
+      <button class="make" data-studio="image" data-fresh="1" title="New image" aria-label="New image"><svg class="ico"><use href="#i-image"/></svg></button>
+      <button class="make" data-studio="code" data-fresh="1" title="New code" aria-label="New code"><svg class="ico"><use href="#i-code"/></svg></button>
+    </div>
     <div class="side-scroll">
-      <p class="side-label pro-hide">Workspace</p>
-      <button class="new-chat" data-action="new-chat"><span class="nc-plus"><svg class="ico"><use href="#i-plus"/></svg></span><span>New chat</span></button>
-
-      <nav class="nav pro-nav pro-only" aria-label="Workspace">
-        <p class="side-label">Workspace</p>
-        <button class="nav-item" data-action="overview" data-pro-nav="overview"><span class="ni-ico"><svg class="ico"><use href="#i-home"/></svg></span><span>Overview</span></button>
-        <button class="nav-item" data-section="projects"><span class="ni-ico"><svg class="ico"><use href="#i-folder"/></svg></span><span>Projects</span></button>
-        <button class="nav-item" data-section="artifacts"><span class="ni-ico"><svg class="ico"><use href="#i-grid"/></svg></span><span>Artifacts</span><span class="ni-count" data-pro-count="artifacts"></span></button>
-        <button class="nav-item" data-section="code"><span class="ni-ico"><svg class="ico"><use href="#i-code"/></svg></span><span>Code</span></button>
-        <p class="side-label">Automation</p>
-        <button class="nav-item" data-section="agents"><span class="ni-ico"><svg class="ico"><use href="#i-radio"/></svg></span><span>Agents</span></button>
-        <button class="nav-item" data-section="scheduled"><span class="ni-ico"><svg class="ico"><use href="#i-clock"/></svg></span><span>Scheduled</span></button>
-        <button class="nav-item" data-section="team"><span class="ni-ico"><svg class="ico"><use href="#i-users"/></svg></span><span>Team room</span></button>
-        <p class="side-label">Recent chats</p>
+      <nav class="nav pro-nav" aria-label="Workspace">
+        <button class="nav-item" data-action="overview" data-pro-nav="overview" title="Home"><span class="ni-ico"><svg class="ico"><use href="#i-home"/></svg></span><span class="ni-label">Home</span></button>
+        <button class="nav-item" data-section="artifacts" title="Library"><span class="ni-ico"><svg class="ico"><use href="#i-grid"/></svg></span><span class="ni-label">Library</span><span class="ni-count" data-pro-count="artifacts"></span></button>
+        <button class="nav-item" data-section="images" title="Images"><span class="ni-ico"><svg class="ico"><use href="#i-image"/></svg></span><span class="ni-label">Images</span></button>
+        <button class="nav-item" data-section="code" title="Code"><span class="ni-ico"><svg class="ico"><use href="#i-code"/></svg></span><span class="ni-label">Code</span></button>
+        <button class="nav-item" data-section="projects" title="Projects"><span class="ni-ico"><svg class="ico"><use href="#i-folder"/></svg></span><span class="ni-label">Projects</span></button>
       </nav>
-      <p class="side-label pro-hide">Recents</p>
-      <label class="search-field pro-hide">
-        <svg class="ico"><use href="#i-search"/></svg>
-        <input id="recentSearch" type="search" placeholder="Search conversations…" aria-label="Search conversations">
-      </label>
-      <div class="recents" id="recents"></div>
-
-      <nav class="nav pro-hide" aria-label="Sections">
-        <button class="nav-item" data-section="code"><span class="ni-ico"><svg class="ico"><use href="#i-code"/></svg></span><span>Code</span></button>
-        <button class="nav-item" data-section="projects"><span class="ni-ico"><svg class="ico"><use href="#i-folder"/></svg></span><span>Projects</span></button>
-        <button class="nav-item" data-section="artifacts"><span class="ni-ico"><svg class="ico"><use href="#i-grid"/></svg></span><span>Artifacts</span><span class="ni-count" id="artifactCount"></span></button>
-        <button class="nav-item" data-section="scheduled"><span class="ni-ico"><svg class="ico"><use href="#i-clock"/></svg></span><span>Scheduled</span></button>
-        <button class="nav-item" data-section="team"><span class="ni-ico"><svg class="ico"><use href="#i-users"/></svg></span><span>Team room</span></button>
-        <button class="nav-item" data-section="agents"><span class="ni-ico"><svg class="ico"><use href="#i-radio"/></svg></span><span>Agents</span></button>
-      </nav>
+      <div class="side-recents">
+        <label class="search-field"><svg class="ico"><use href="#i-search"/></svg><input id="recentSearch" type="search" placeholder="Find a chat" aria-label="Find a chat"></label>
+        <div class="recents" id="recents"></div>
+      </div>
     </div>
-
     <div class="side-foot">
-      <button class="plan-chip pro-hide" id="planChip" data-action="upgrade"><span class="pc-ico"><svg class="ico"><use href="#i-spark"/></svg></span><span class="pc-text"><b id="planName">Free plan</b><small>More messages, images and video</small></span><span class="pc-cta" id="planCta">Upgrade</span></button>
-      <button class="nav-item pro-hide" data-action="open-folder"><span class="ni-ico"><svg class="ico"><use href="#i-folder"/></svg></span><span>Open local folder</span></button>
-      <button class="nav-item pro-hide" data-action="tour"><span class="ni-ico"><svg class="ico"><use href="#i-compass"/></svg></span><span>Guide &amp; tour</span></button>
-      <button class="nav-item" data-action="settings"><span class="ni-ico"><svg class="ico"><use href="#i-settings"/></svg></span><span>Settings</span></button>
-      <button class="profile-btn pro-only" data-action="profile-menu" aria-haspopup="menu"><span class="pf-avatar" id="pfAvatar">AI</span><span class="pf-text"><b id="pfName">Assistant</b><small id="pfPlan">Free plan</small></span><svg class="ico sm"><use href="#i-down"/></svg></button>
+      <button class="profile-btn" data-action="profile-menu" aria-haspopup="menu" title="Admin"><span class="pf-avatar" id="pfAvatar">A</span><span class="pf-text"><b id="pfName">Admin</b><small id="pfPlan">Signed in</small></span><svg class="ico"><use href="#i-more"/></svg></button>
     </div>
   </aside>
 
@@ -330,19 +149,12 @@
       <div class="tb-left">
         <button class="icon-btn tb-menu" data-action="open-nav" aria-label="Open sidebar"><svg class="ico"><use href="#i-menu"/></svg></button>
         <button class="icon-btn tb-expand" data-action="toggle-sidebar" aria-label="Expand sidebar" title="Expand sidebar"><svg class="ico"><use href="#i-panel"/></svg></button>
-        <nav class="crumbs pro-only" aria-label="Breadcrumb"><button type="button" data-action="overview">Workspace</button><span aria-hidden="true">/</span><b id="crumbHere">Overview</b></nav>
-        <div class="agent-id pro-hide">
-          <span class="agent-badge">AI</span>
-          <span class="agent-text"><b id="viewTitle">Assistant</b><small id="viewSub">General · AI</small></span>
-        </div>
+        <b class="here" id="crumbHere">Home</b>
       </div>
       <div class="tb-right">
-        <a class="home-btn pro-hide" href="#studio" title="Back to all interfaces"><svg class="ico"><use href="#i-left"/></svg><span>Home</span></a>
-        <button class="skin-btn pro-hide" data-action="skin-menu" aria-label="Change interface" title="Change interface"><span class="sw" id="skinSw"></span><span id="skinName">Glass</span><svg class="ico sm"><use href="#i-down"/></svg></button>
-        <button class="kbd-search" data-action="palette" aria-label="Search and commands"><svg class="ico"><use href="#i-search"/></svg><span class="ks-label pro-only">Search</span><span class="ks-key">Ctrl K</span></button>
-        <button class="icon-btn has-dot" data-action="notifications" aria-label="Notifications" id="bellBtn"><svg class="ico"><use href="#i-bell"/></svg></button>
-        <button class="icon-btn pro-hide" data-action="share" aria-label="Copy link"><svg class="ico"><use href="#i-share"/></svg></button>
-        <button class="icon-btn pro-hide" data-action="activity" aria-label="Activity log"><svg class="ico"><use href="#i-terminal"/></svg></button>
+        <button class="kbd-search" data-action="palette" aria-label="Search and commands"><svg class="ico"><use href="#i-search"/></svg><span>Search</span><span class="ks-key">Ctrl K</span></button>
+        <button class="icon-btn" data-action="settings" aria-label="Settings" title="Settings"><svg class="ico"><use href="#i-sliders"/></svg></button>
+        <button hidden data-action="activity" aria-label="Activity log"></button>
       </div>
     </header>
 
@@ -351,85 +163,49 @@
       <div class="chat-scroll" id="chatScroll">
         <div class="chat-inner">
           <div class="welcome">
-            <p class="cy-prompt" aria-hidden="true">&gt; session://<span data-brand="slug">codefarm</span>/assistant · <span id="cyState">awaiting model</span></p>
-            <div class="ai-core" id="aiCore">
-              <div class="core-stage">
-                <canvas id="coreCanvas" tabindex="0" aria-label="Interactive neural core. Click to send a pulse, drag to spin."></canvas>
-                <div class="core-hud">
-                  <span class="hud-l"><i></i><b id="coreState">Reasoning</b></span>
-                  <span class="hud-r" id="coreStats">343 neurons</span>
-                </div>
-                <span class="core-hint" id="coreHint">Click to pulse · drag to spin</span>
-              </div>
-              <div class="core-modes" role="group" aria-label="Agent modes">
-                <button type="button" class="core-mode active" data-core="reason"><svg class="ico"><use href="#i-spark"/></svg>Reason</button>
-                <button type="button" class="core-mode" data-core="create"><svg class="ico"><use href="#i-image"/></svg>Create</button>
-                <button type="button" class="core-mode" data-core="analyze"><svg class="ico"><use href="#i-sheet"/></svg>Analyze</button>
-                <button type="button" class="core-mode" data-core="remember"><svg class="ico"><use href="#i-folder"/></svg>Remember</button>
-              </div>
-              <div class="core-thought"><p id="coreThought">I break a problem into steps, weigh the options and explain my thinking.</p><button type="button" class="core-try" id="coreTry">Try it <svg class="ico sm"><use href="#i-right"/></svg></button></div>
+            <div class="hero">
+              <div class="hero-art" aria-hidden="true"><span class="logo" data-logo="300"></span></div>
+              <h1 class="ph-title" id="greetText">Good evening</h1>
+              <p class="ph-sub"></p>
             </div>
-            <div class="pro-hero pro-only">
-              <span class="ph-pill">Your AI workspace</span>
-              <h1 class="ph-title">What will you create today?</h1>
-              <p class="ph-sub">Think, build and get work done with <span data-brand="name">CodeFarm</span>.</p>
-            </div>
-            <h1 class="greet pro-hide"><span class="logo greet-logo" data-logo="40"></span><span class="greet-text" id="greetText" data-text="Good evening">Good evening</span></h1>
-            <p class="greet-sub pro-hide">Your AI assistant. It can chat, work with files in your workspace, and create documents, spreadsheets, PDFs and images.</p>
           </div>
 
           <div class="thread" id="thread" aria-live="polite"></div>
 
           <div class="composer-wrap">
+            <div class="studio-tabs" id="studioTabs" role="group" aria-label="What to make"><button type="button" data-studio="chat" aria-pressed="false"><svg class="ico"><use href="#i-spark"/></svg><span>Chat</span></button><button type="button" data-studio="image" aria-pressed="false"><svg class="ico"><use href="#i-image"/></svg><span>Image</span></button><button type="button" data-studio="code" aria-pressed="false"><svg class="ico"><use href="#i-code"/></svg><span>Code</span></button><button type="button" data-studio="doc" aria-pressed="false"><svg class="ico"><use href="#i-file"/></svg><span>Document</span></button></div>
             <form class="composer" id="composer" autocomplete="off">
               <div class="attachments" id="attachments" hidden></div>
               <label class="sr-only" for="prompt">Message</label>
               <textarea id="prompt" rows="1" placeholder="How can I help you today?"></textarea>
+              <div class="shot-opts" id="shotOpts" hidden></div>
               <div class="tools">
                 <div class="tools-l">
-                  <button type="button" class="tool sq" data-action="plus-menu" aria-label="Attach or create" title="Attach files, create images and videos"><svg class="ico"><use href="#i-plus"/></svg></button>
-                  <button type="button" class="tool" data-action="open-folder" title="Workspace folder"><svg class="ico"><use href="#i-folder"/></svg><span id="folderName">Workspace</span></button>
-                  <span class="tool-sep pro-only" aria-hidden="true"></span>
-                  <button type="button" class="tool role-pick pro-only" data-action="role-menu" id="roleBtn" aria-haspopup="menu" title="Job model: choose a role"><svg class="ico" id="roleIco"><use href="#i-calc"/></svg><span id="roleName">Accountant</span><svg class="ico sm"><use href="#i-down"/></svg></button>
-                  <button type="button" class="job-badge pro-only" data-action="job-menu" title="What this job model does">Job model</button>
+                  <button type="button" class="tool sq" data-action="plus-menu" aria-label="Attach or create" title="Attach files and more"><svg class="ico"><use href="#i-plus"/></svg></button>
+                  <span id="folderName" hidden></span><span id="artifactCount" hidden></span>
+                  <button type="button" class="tool role-pick pro-only" data-action="role-menu" id="roleBtn" aria-haspopup="menu" title="Choose a role"><svg class="ico" id="roleIco"><use href="#i-calc"/></svg><span id="roleName">Accountant</span><svg class="ico sm"><use href="#i-down"/></svg></button>
                   <button type="button" class="tool pro-hide" data-action="mode-menu" id="modeBtn" title="Response mode"><svg class="ico"><use href="#i-pencil"/></svg><span id="modeName">Normal</span></button>
                   <button type="button" class="tool ic" data-action="mic" id="micBtn" aria-pressed="false" aria-label="Voice input" title="Voice input"><svg class="ico"><use href="#i-mic"/></svg></button>
                   <button type="button" class="tool ic pro-hide" data-action="voice" id="voiceBtn" aria-pressed="false" aria-label="Read replies aloud" title="Read replies aloud"><svg class="ico"><use href="#i-volume"/></svg></button>
                   <button type="button" class="tool auto pro-hide" data-action="auto" id="autoBtn" aria-pressed="false" title="Let the agent act without asking"><i class="dot"></i><span>Auto-approve</span></button>
                 </div>
                 <div class="tools-r">
-                  <button type="button" class="tool ic gear pro-only" data-action="compose-menu" aria-label="Response settings" title="Response mode, read aloud and auto-approve"><svg class="ico"><use href="#i-settings"/></svg></button>
-                  <span class="tool-sep pro-only" aria-hidden="true"></span>
+                  <button type="button" class="tool ic gear pro-only" data-action="compose-menu" aria-label="Response settings" title="Response mode and read aloud"><svg class="ico"><use href="#i-settings"/></svg></button>
                   <button type="button" class="tool model-pick" data-action="model-menu" id="modelBtn"><span class="mp-dot" id="modelDot"></span><span id="modelName">Auto</span><svg class="ico sm"><use href="#i-down"/></svg></button>
                   <button type="submit" class="send" id="sendBtn" aria-label="Send message"><svg class="ico"><use href="#i-up"/></svg></button>
                 </div>
               </div>
             </form>
-            <p class="composer-note" id="composerNote">Enter to send · Shift + Enter for a new line</p>
+            <p class="composer-note" id="composerNote">AI can make mistakes. Check important answers.</p>
           </div>
 
-          <div class="pro-starters pro-only" id="proStarters" aria-label="Ideas to start with"></div>
-
-          <div class="pro-home pro-only" id="proHome">
-            <div class="pro-tasks" id="proTasks" aria-label="Quick actions for this role"></div>
-
-            <section class="pro-continue" aria-labelledby="pcw-h">
-              <div class="pro-sec-head"><h2 id="pcw-h">Continue working</h2><button type="button" class="pro-link" id="proViewAll">View all<svg class="ico sm"><use href="#i-chev"/></svg></button></div>
-              <div class="pro-work" id="proWork"></div>
-            </section>
-
+          <div class="pro-starters" id="proStarters" aria-label="Ideas to start with"></div>
+          <div class="pro-home" id="proHome">
+            <div class="home-grid">
+              <section aria-labelledby="pt-h"><h2 class="home-h" id="pt-h">Start with</h2><div class="pro-tasks" id="proTasks"></div></section>
+              <section class="pro-continue" aria-labelledby="pcw-h"><div class="pro-sec-head"><h2 class="home-h" id="pcw-h">Pick up again</h2><button type="button" class="pro-link" id="proViewAll">View all<svg class="ico sm"><use href="#i-chev"/></svg></button></div><div class="pro-work" id="proWork"></div></section>
+            </div>
             <section class="pro-kit" id="proKit" aria-labelledby="pk-h"></section>
-
-            <p class="pro-foot"><span data-brand="name">CodeFarm</span> can make mistakes. Review important outputs.</p>
-          </div>
-
-          <div class="suggestions pro-hide" id="suggestions">
-            <button class="suggest">Draft a one-page summary of a topic I'm working on and save it as a Word document.</button>
-            <button class="suggest">Build a simple Excel tracker for my top priorities this quarter.</button>
-            <button class="suggest">Look at the files in my workspace folder and tell me what's there.</button>
-            <button class="suggest sg-media"><svg class="ico"><use href="#i-image"/></svg>Generate an image of a futuristic city at sunset.</button>
-            <button class="suggest sg-media"><svg class="ico"><use href="#i-video"/></svg>Create a 6-second video of ocean waves at night.</button>
-            <button class="suggest sg-media"><svg class="ico"><use href="#i-code"/></svg>Build a landing page in HTML for a coffee shop called Kape Co.</button>
           </div>
         </div>
       </div>
@@ -442,13 +218,6 @@
       </div>
     </section>
 
-    <footer class="statusbar" aria-label="System status">
-      <span class="st-ok"><i></i>Secure channel</span>
-      <span>ENC AES-256</span>
-      <span id="stModel">Model: none</span>
-      <span id="stLatency">Latency 24 ms</span>
-      <span class="st-push" id="stClock">00:00:00 UTC</span>
-    </footer>
   </main>
 </div>
 
@@ -460,7 +229,7 @@
 <div class="modal" id="modelModal" role="dialog" aria-modal="true" aria-labelledby="mm-h" hidden>
   <div class="modal-card">
     <header class="modal-head">
-      <div><h2 id="mm-h">Use your own model</h2><p>Optional: the built-in AI already works. Use your own API key, or a local model in LM Studio or Ollama. Keys stay in this browser tab only and are never saved.</p></div>
+      <div><h2 id="mm-h">Use your own model</h2><p>Use a key for this tab only, or a local model in LM Studio or Ollama. The key is sent to your own server with each message and is never saved.</p></div>
       <button class="icon-btn" data-action="close-modal" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button>
     </header>
     <form id="modelForm" class="modal-body" autocomplete="off">
@@ -534,7 +303,6 @@
   </div>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<div class="boot" id="boot" hidden><pre id="bootLog"></pre></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" defer></script>
 <script src="assets/docs.js"></script>

@@ -1,4 +1,4 @@
-/* CodeFarm — turns Markdown into real downloadable files.
+/* Cerevik Pro — turns Markdown into real downloadable files.
    Word (.docx) is built here (Office Open XML in a small zip writer).
    PDF uses jsPDF, loaded from assets/vendor only when first needed. */
 (() => {
@@ -50,7 +50,7 @@
     return t.slice(0, 90) || 'Document';
   }
   const fileBase = (t) => (t || 'Document').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 60).replace(/[.\s]+$/, '') || 'Document';
-  const brand = () => (window.CodeFarmBrand && window.CodeFarmBrand()) || 'CodeFarm';
+  const brand = () => (window.CerevikBrand && window.CerevikBrand()) || 'Cerevik Pro';
 
   /* ---------- Zip (store, no compression) ---------- */
   const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -92,7 +92,7 @@
       if (b.t === 'h') body.push(`<w:p><w:pPr><w:pStyle w:val="${idx === 0 && b.level === 1 ? 'Title' : 'Heading' + b.level}"/></w:pPr>${wRuns(b.text)}</w:p>`);
       else if (b.t === 'p') body.push(`<w:p>${wRuns(b.text)}</w:p>`);
       else if (b.t === 'li') body.push(`<w:p><w:pPr><w:spacing w:after="60"/><w:ind w:left="${360 + b.depth * 360}" w:hanging="300"/></w:pPr><w:r><w:t xml:space="preserve">${b.ordered ? b.n + '.' : '•'} </w:t></w:r><w:r><w:tab/></w:r>${wRuns(b.text)}</w:p>`);
-      else if (b.t === 'quote') body.push(`<w:p><w:pPr><w:ind w:left="480"/><w:pBdr><w:left w:val="single" w:sz="18" w:space="12" w:color="3B82F6"/></w:pBdr></w:pPr>${wRuns(b.text, { i: true, color: '4B5563' })}</w:p>`);
+      else if (b.t === 'quote') body.push(`<w:p><w:pPr><w:ind w:left="480"/><w:pBdr><w:left w:val="single" w:sz="18" w:space="12" w:color="1C8F72"/></w:pBdr></w:pPr>${wRuns(b.text, { i: true, color: '4B5563' })}</w:p>`);
       else if (b.t === 'hr') body.push('<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="C7D2E3"/></w:pBdr></w:pPr></w:p>');
       else if (b.t === 'code') b.text.split('\n').forEach((ln) => body.push(`<w:p><w:pPr><w:spacing w:after="0"/><w:shd w:val="clear" w:color="auto" w:fill="F1F5F9"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:sz w:val="19"/></w:rPr><w:t xml:space="preserve">${x(ln)}</w:t></w:r></w:p>`));
       else if (b.t === 'table') {
@@ -106,7 +106,7 @@
     const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
     const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1300" w:right="1440" w:bottom="1300" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
     const hs = (id, name, sz, color, before, outline) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="${before}" w:after="120"/>${outline != null ? `<w:outlineLvl w:val="${outline}"/>` : ''}</w:pPr><w:rPr><w:b/><w:color w:val="${color}"/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
-    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="140" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${hs('Title', 'Title', 44, '0F2A5C', 0, null)}${hs('Heading1', 'heading 1', 32, '1E3A8A', 320, 0)}${hs('Heading2', 'heading 2', 27, '1E40AF', 260, 1)}${hs('Heading3', 'heading 3', 24, '1D4ED8', 200, 2)}</w:styles>`;
+    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="140" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${hs('Title', 'Title', 44, '063C2E', 0, null)}${hs('Heading1', 'heading 1', 32, '0C5C47', 320, 0)}${hs('Heading2', 'heading 2', 27, '1E40AF', 260, 1)}${hs('Heading3', 'heading 3', 24, '1D4ED8', 200, 2)}</w:styles>`;
     const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
     const core = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${x(T)}</dc:title><dc:creator>${x(brand())}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`;
     return zip([
@@ -148,22 +148,22 @@
       lines.forEach((ln) => { ensure(size * lh); doc.text(ln, M + indent, y + size); y += size * lh; });
     };
     // Header band
-    doc.setFillColor(15, 42, 92); doc.rect(0, 0, W, 6, 'F');
+    doc.setFillColor(6, 60, 46); doc.rect(0, 0, W, 6, 'F');
     const startsWithTitle = B[0] && B[0].t === 'h' && B[0].level === 1;
-    write(startsWithTitle ? plain(B[0].text) : T, { size: 22, style: 'bold', color: [15, 42, 92], lh: 1.25 });
+    write(startsWithTitle ? plain(B[0].text) : T, { size: 22, style: 'bold', color: [6, 60, 46], lh: 1.25 });
     write(`${brand()} · ${new Date().toLocaleDateString('en-PH', { day: 'numeric', month: 'long', year: 'numeric' })}`, { size: 9.5, color: [100, 116, 139] });
-    y += 6; doc.setDrawColor(199, 210, 227); doc.setLineWidth(.8); doc.line(M, y, W - M, y); y += 14;
+    y += 6; doc.setDrawColor(197, 222, 214); doc.setLineWidth(.8); doc.line(M, y, W - M, y); y += 14;
     (startsWithTitle ? B.slice(1) : B).forEach((b) => {
-      if (b.t === 'h') { y += b.level === 1 ? 10 : 6; ensure(40); write(plain(b.text), { size: [0, 16, 13.5, 12][b.level], style: 'bold', color: [30, 58, 138], lh: 1.3 }); y += 2; }
+      if (b.t === 'h') { y += b.level === 1 ? 10 : 6; ensure(40); write(plain(b.text), { size: [0, 16, 13.5, 12][b.level], style: 'bold', color: [12, 92, 71], lh: 1.3 }); y += 2; }
       else if (b.t === 'p') { write(plain(b.text)); y += 6; }
       else if (b.t === 'li') {
         const ind = 14 + b.depth * 14; doc.setFont('helvetica', 'normal'); doc.setFontSize(11); ensure(16);
-        doc.setTextColor(59, 130, 246);
-        if (b.ordered) doc.text(`${b.n}.`, M + ind - 14, y + 11); else { doc.setFillColor(59, 130, 246); doc.circle(M + ind - 9, y + 7, 1.8, 'F'); }
+        doc.setTextColor(28, 143, 114);
+        if (b.ordered) doc.text(`${b.n}.`, M + ind - 14, y + 11); else { doc.setFillColor(28, 143, 114); doc.circle(M + ind - 9, y + 7, 1.8, 'F'); }
         write(plain(b.text), { indent: ind }); y += 2;
       } else if (b.t === 'quote') {
-        const y0 = y; write(plain(b.text), { style: 'italic', color: [75, 85, 99], indent: 14 }); doc.setDrawColor(59, 130, 246); doc.setLineWidth(2.5); doc.line(M + 3, y0 + 2, M + 3, y - 2); y += 6;
-      } else if (b.t === 'hr') { ensure(14); y += 6; doc.setDrawColor(199, 210, 227); doc.setLineWidth(.6); doc.line(M, y, W - M, y); y += 10; }
+        const y0 = y; write(plain(b.text), { style: 'italic', color: [75, 85, 99], indent: 14 }); doc.setDrawColor(28, 143, 114); doc.setLineWidth(2.5); doc.line(M + 3, y0 + 2, M + 3, y - 2); y += 6;
+      } else if (b.t === 'hr') { ensure(14); y += 6; doc.setDrawColor(197, 222, 214); doc.setLineWidth(.6); doc.line(M, y, W - M, y); y += 10; }
       else if (b.t === 'code') {
         doc.setFont('courier', 'normal'); doc.setFontSize(9.5);
         const lines = b.text.split('\n').flatMap((l) => doc.splitTextToSize(clean(l) || ' ', CW - 16));
@@ -176,8 +176,8 @@
           const cellLines = Array.from({ length: n }, (_, k) => doc.splitTextToSize(clean(plain(r[k] || '')), cw - 10));
           const h = Math.max(...cellLines.map((c) => c.length)) * lh + 10;
           if (y + h > H - M) { doc.addPage(); y = M; if (!head) drawRow(b.head, true); }
-          if (head) { doc.setFillColor(232, 238, 249); doc.rect(M, y, CW, h, 'F'); }
-          doc.setDrawColor(199, 210, 227); doc.setLineWidth(.6);
+          if (head) { doc.setFillColor(228, 245, 239); doc.rect(M, y, CW, h, 'F'); }
+          doc.setDrawColor(197, 222, 214); doc.setLineWidth(.6);
           cellLines.forEach((c, k) => { doc.rect(M + k * cw, y, cw, h); doc.setTextColor(head ? 15 : 31, head ? 42 : 41, head ? 92 : 55); c.forEach((ln, j) => doc.text(ln, M + k * cw + 5, y + 5 + fs + j * lh)); });
           y += h;
         };
@@ -206,5 +206,5 @@
     download(blob, name); return name;
   }
 
-  window.CodeFarmDocs = { blocks, titleOf, docx, pdf, save, download };
+  window.CerevikDocs = { blocks, titleOf, docx, pdf, save, download };
 })();
